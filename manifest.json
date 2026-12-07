@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "StreamTrim: HLS/M3U8 Cutter & Downloader",
+  "version": "1.8.0",
+  "description": "Detects HLS/M3U8 streams; pick time ranges, download segments concurrently, decrypt standard AES-128, merge to MP4.",
+  "author": "Jason",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "m3u8-time-cutter@jason.tools",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon.png",
+    "96": "icon-96.png",
+    "128": "icon-128.png"
+  },
+  "permissions": [
+    "webRequest",
+    "storage",
+    "downloads",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "browser-polyfill.min.js",
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_title": "StreamTrim",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon-16.png",
+      "48": "icon.png",
+      "96": "icon-96.png",
+      "128": "icon-128.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

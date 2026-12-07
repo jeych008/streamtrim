@@ -1,0 +1,4 @@
+.DS_Store
+ffmpeg/core/ffmpeg-core.wasm
+*.xpi
+*.zip

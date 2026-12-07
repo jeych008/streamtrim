@@ -1,0 +1,42 @@
+第三方组件许可声明 (Third-Party Notices)
+==========================================
+
+本扩展打包了以下开源库的官方发行版(均取自 jsDelivr CDN 的官方 npm 发行包,
+https://cdn.jsdelivr.net, 2026-12-06):
+
+1. hls.js 1.7.4 (hls.min.js)
+   版权: video-dev / Dailymotion 及贡献者
+   许可: Apache License 2.0
+   源码: https://github.com/video-dev/hls.js
+
+2. mux.js 7.0.3 (mux.js)
+   版权: videojs / Brightcove 及贡献者
+   许可: Apache License 2.0
+   源码: https://github.com/videojs/mux.js
+
+3. @ffmpeg/ffmpeg 0.12.10 (ffmpeg/ffmpeg.js, ffmpeg/814.ffmpeg.js)
+   版权: ffmpeg.wasm 作者
+   许可: MIT License
+   源码: https://github.com/ffmpegwasm/ffmpeg.wasm
+
+4. @ffmpeg/core 0.12.6 (ffmpeg/core/ffmpeg-core.js, ffmpeg/core/ffmpeg-core.wasm)
+   基于 FFmpeg 编译 (仅启用解复用/复用能力, 用于 -c copy 无损转封装)
+   许可: LGPL-2.1-or-later (FFmpeg 官方构建)
+   源码: https://ffmpeg.org / https://github.com/ffmpegwasm/ffmpeg.wasm
+   说明: 本扩展仅以"分发"方式调用其编译产物, 未做静态链接修改;
+   LGPL 源码可按上游声明获取。
+
+5. webextension-polyfill 0.12.0 (browser-polyfill.min.js)
+   版权: Mozilla 及贡献者
+   许可: Mozilla Public License 2.0
+   源码: https://github.com/mozilla/webextension-polyfill
+   说明: 跨浏览器 API 兼容垫片 — 在 Chromium 上把 chrome.* 回调式
+   API 包装成 browser.* Promise API; 在 Firefox 上为空操作。
+
+许可全文:
+- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+- MIT License: https://opensource.org/licenses/MIT
+- LGPL-2.1: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+- MPL-2.0: https://www.mozilla.org/en-US/MPL/2.0/
+
+其余文件(StreamTrim 扩展自身代码与图标)为原作者原创。

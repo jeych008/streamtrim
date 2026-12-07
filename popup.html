@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 350px;
+    background: #eef1f6;
+    color: #1c2333;
+    font: 13px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 12px;
+  }
+  h1 { font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .logo {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: linear-gradient(135deg, #4a7dff, #2f6bff);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo svg { width: 13px; height: 13px; }
+  h2 { font-size: 11.5px; color: #98a2b8; font-weight: 600; margin: 10px 0 6px; letter-spacing: .3px; }
+  .item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: #fff;
+    border: 1px solid #e1e6ef;
+    border-radius: 9px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    color: #1c2333;
+    cursor: pointer;
+    transition: border-color .13s, box-shadow .13s;
+    font-family: inherit;
+  }
+  .item:hover { border-color: #2f6bff; box-shadow: 0 2px 8px rgba(47,107,255,.14); }
+  .item .t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .kchip {
+    display: inline-block; font-size: 10.5px; color: #2f6bff;
+    background: rgba(47,107,255,.08); border: 1px solid rgba(47,107,255,.25);
+    border-radius: 5px; padding: 0 6px; margin-left: 4px; vertical-align: 1px;
+  }
+  .item .u { font-size: 11px; color: #98a2b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .item .tm { float: right; font-size: 10px; color: #c3cbd9; }
+  .empty { color: #a3adc2; text-align: center; padding: 12px 0; font-size: 12px; }
+  .settings {
+    margin-top: 11px;
+    border-top: 1px solid #e1e6ef;
+    padding-top: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .settings label { display: flex; align-items: center; gap: 5px; cursor: pointer; font-size: 11.5px; color: #68738c; }
+  .settings input[type=checkbox] { accent-color: #2f6bff; }
+  .threads { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: #68738c; }
+  .threads input {
+    width: 38px; background: #fff; border: 1px solid #e1e6ef;
+    color: #1c2333; border-radius: 6px; padding: 2px 4px; text-align: center;
+  }
+  .tip { margin-top: 7px; font-size: 11px; color: #a3adc2; }
+</style>
+</head>
+<body>
+  <h1>
+    <span class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7L8 5z" fill="#fff"/></svg></span>
+    分段下载器
+  </h1>
+
+  <h2 id="cur-title">本页侦测到的视频</h2>
+  <div id="cur-list"></div>
+
+  <h2>最近侦测</h2>
+  <div id="recent-list"></div>
+
+  <div class="settings">
+    <label><input type="checkbox" id="autoOpen">侦测到视频后在播放器上显示下载按钮</label>
+    <span class="threads">线程 <input type="number" id="threads" min="1" max="16"></span>
+  </div>
+  <div class="tip">提示：视频开始播放后，播放器右上角会出现「用 M3U8 分段下载」按钮；也可点本图标从列表打开。</div>
+
+<script src="browser-polyfill.min.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
