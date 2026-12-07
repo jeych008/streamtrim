@@ -57,3 +57,10 @@ webextension-polyfill 垫平。
 请仅下载、保存你本人有权留存的内容（个人录制、开放授权的公开课与教程、CC 许可作品、
 自有直播回放等）。你须对所下载内容的合法性及后续使用自行承担全部责任。本扩展不绕过
 商业 DRM 或付费墙。第三方组件归属见 `THIRD-PARTY-NOTICES.txt`。
+
+## Screenshot credits
+
+商店截图与宣传图中的视频画面来自 Blender Foundation 的开源电影
+*Big Buck Bunny* (© Blender Foundation, www.blender.org, CC-BY 3.0)，
+经由 mux.dev 官方 HLS 测试流呈现；另有画面为本地生成的测试图卡。
+依据 CC-BY 3.0 使用并署名：https://creativecommons.org/licenses/by/3.0/
