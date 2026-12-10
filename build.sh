@@ -1,16 +1,21 @@
 #!/bin/bash
-# StreamTrim — 双浏览器打包 (仓库版)
-#   产出: ./m3u8-time-cutter.xpi (Firefox) 与 ./m3u8-time-cutter-chromium.zip (Chrome/Edge)
+# StreamTrim — 双浏览器打包 (仓库版, 唯一构建入口)
+#   产物: dist/m3u8-time-cutter-<版本>.xpi (Firefox)
+#         dist/m3u8-time-cutter-chromium-<版本>.zip (Chrome/Edge)
+#   版本号自动读 manifest.json; 产物文件名强制带版本(规则见 docs/WORKFLOW.md)
 # 用前先按 VENDORED-BINARIES.md 放回 ffmpeg/core/ffmpeg-core.wasm
 set -e
 cd "$(dirname "$0")"
+VER=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
 FILES="manifest.json background.js content.js browser-polyfill.min.js \
-popup.html popup.js m3u8.html m3u8.js hls.min.js mux.js \
+popup.html popup.js m3u8.html m3u8.js core.js hls.min.js mux.js \
 icon.png icon-16.png icon-96.png icon-128.png ffmpeg THIRD-PARTY-NOTICES.txt README.md"
-rm -f m3u8-time-cutter.xpi m3u8-time-cutter-chromium.zip
-zip -r -X m3u8-time-cutter.xpi $FILES -x '*.DS_Store' > /dev/null
+mkdir -p dist
+rm -f "dist/m3u8-time-cutter-$VER.xpi" "dist/m3u8-time-cutter-chromium-$VER.zip"
+zip -r -X "dist/m3u8-time-cutter-$VER.xpi" $FILES -x '*.DS_Store' > /dev/null
 rm -rf .chromium-build && mkdir .chromium-build
-(cd .chromium-build && cp -R ../$FILES .)
+# 注意: cp -R ../$FILES 的 ../ 只拼到展开后的第一个词上, 必须逐个复制
+(cd .chromium-build && for f in $FILES; do cp -R "../$f" .; done)
 python3 - <<'PYEOF'
 import json
 p = '.chromium-build/manifest.json'
@@ -20,5 +25,5 @@ m['background'] = {'service_worker': 'background.js'}
 json.dump(m, open(p, 'w'), ensure_ascii=False, indent=2)
 open(p, 'a').write('\n')
 PYEOF
-(cd .chromium-build && zip -r -X ../m3u8-time-cutter-chromium.zip . -x '*.DS_Store' > /dev/null)
-echo "OK Firefox: m3u8-time-cutter.xpi / Chromium: m3u8-time-cutter-chromium.zip"
+(cd .chromium-build && zip -r -X "../dist/m3u8-time-cutter-chromium-$VER.zip" . -x '*.DS_Store' > /dev/null)
+echo "OK v$VER → dist/m3u8-time-cutter-$VER.xpi (Firefox) / dist/m3u8-time-cutter-chromium-$VER.zip (Chromium)"
