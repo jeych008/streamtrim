@@ -375,12 +375,87 @@ function transmuxToMp4(segments) {
 
 // ---------- UI 状态 ----------
 
+// ---------- 错误呈现(P0 #2: 结构化 + 一键复制诊断) ----------
+
+// 结构化错误: {stage: parse|download|merge|save, segIndex, url, attempt, kind, status, message}
+let lastError = null;
+
 function showError(msg) {
   const el = $('error');
-  el.textContent = msg;
+  if (msg && typeof msg === 'object') {
+    lastError = msg;
+    const parts = [];
+    if (msg.stage) parts.push('阶段 ' + msg.stage);
+    if (msg.segIndex != null && msg.segIndex >= 0) parts.push('分片 #' + (msg.segIndex + 1));
+    if (msg.attempt) parts.push('尝试 ' + msg.attempt);
+    if (msg.status) parts.push('HTTP ' + msg.status);
+    if (msg.kind && msg.kind !== msg.stage) parts.push(msg.kind);
+    el.textContent = msg.message + (parts.length ? '\n[' + parts.join(' · ') + ']' : '');
+  } else {
+    lastError = msg;
+    el.textContent = String(msg);
+  }
+  $('diag-btn').style.display = '';   // 出错即提供一键复制诊断(本地生成, 不上报)
   el.classList.add('show');
 }
-function hideError() { $('error').classList.remove('show'); }
+function hideError() {
+  $('error').classList.remove('show');
+  $('diag-btn').style.display = 'none';
+}
+
+// 统一错误出口: 补 stage, 加前缀
+function tagErr(e, stage, extra) {
+  if (e && typeof e === 'object') {
+    if (!e.stage) e.stage = stage;
+    if (extra) {
+      if (extra.segIndex != null && e.segIndex == null) e.segIndex = extra.segIndex;
+      if (extra.url && !e.url) e.url = extra.url;
+    }
+  }
+  return e;
+}
+
+function fail(prefix, e) {
+  const err = (e && typeof e === 'object') ? e : { message: String(e) };
+  err.message = prefix + '：' + (err.message || String(e));
+  showError(err);
+}
+
+// 诊断文本(复制前 URL 脱敏; 无任何自动上报)
+function buildDiagText() {
+  const L = [];
+  let ver = '';
+  try { ver = browser.runtime.getManifest().version || ''; } catch (e) {}
+  L.push('StreamTrim 诊断' + (ver ? ' v' + ver : ''));
+  L.push('平台: ' + (navigator.platform || '?') + ' · UA: ' + (navigator.userAgent || '').slice(0, 90));
+  L.push('流地址: ' + STCore.redactUrl(m3u8Url));
+  L.push('结构: ' + (variants.length || 1) + ' 档画质 · ' + mediaSegs.length + ' 分片 · 时长 ' + fmtHMS(totalDur));
+  L.push('网络: 重试 ' + (netOpts.attempts || '?') + ' 次 · 连接超时 ' + (netOpts.connectTimeoutMs || '?') +
+    'ms · 空闲超时 ' + (netOpts.idleTimeoutMs || '?') + 'ms');
+  if (dlJob) {
+    L.push('任务: ' + dlJob.doneCount + '/' + dlJob.chosen.length + ' 分片 · 线程 ' + dlJob.threads +
+      (dlPaused ? ' · 已暂停' : '') + (dlAbort ? ' · 已停止' : ''));
+  }
+  if (lastError && typeof lastError === 'object') {
+    L.push('错误: [' + [
+      lastError.stage,
+      (lastError.kind && lastError.kind !== lastError.stage) ? lastError.kind : '',
+      lastError.status ? 'HTTP ' + lastError.status : '',
+      lastError.attempt ? '尝试 ' + lastError.attempt : '',
+      (lastError.segIndex != null && lastError.segIndex >= 0) ? '分片 #' + (lastError.segIndex + 1) : ''
+    ].filter(Boolean).join(' · ') + ']');
+    L.push('  ' + (lastError.message || ''));
+    if (lastError.url) L.push('  URL: ' + STCore.redactUrl(lastError.url));
+  } else if (lastError) {
+    L.push('错误: ' + String(lastError));
+  }
+  if (previewLastError) {
+    L.push('预览: ' + previewLastError.details +
+      (previewLastError.status ? ' · HTTP ' + previewLastError.status : '') +
+      (previewLastError.url ? ' · ' + hostOf(previewLastError.url) : ''));
+  }
+  return L.join('\n');
+}
 
 function setPhase(name, done, total, bytes) {
   $('progress-box').classList.add('show');
@@ -717,7 +792,7 @@ async function loadAll() {
   } catch (e) {
     $('loading').style.display = 'none';
     $('urlbox').style.display = 'flex';
-    showError('读取播放列表失败：' + e.message);
+    fail('读取播放列表失败', tagErr(e, 'parse', {}));
   }
 }
 
@@ -802,7 +877,7 @@ async function switchVariant() {
       if (lv >= 0) hls.currentLevel = lv;
     }
   } catch (e) {
-    showError('切换画质失败：' + e.message);
+    fail('切换画质失败', tagErr(e, 'parse', {}));
   }
 }
 
@@ -1287,11 +1362,13 @@ async function runDownload() {
     // 1. init 分片 (fMP4; 续传/重试时已完成则跳过)
     if (!job.initDone && job.chosen[0].map && job.chosen[0].map.URI) {
       setPhase('下载 init 分片', 0, 0);
-      job.initBuf = await fetchBuf(
-        absUrl(job.chosen[0].map.URI, mediaBase),
-        byterangeHeader(job.chosen[0].map.BYTERANGE, 0),
-        { signal: dlCtrl.signal }
-      );
+      const initUrl = absUrl(job.chosen[0].map.URI, mediaBase);
+      try {
+        job.initBuf = await fetchBuf(initUrl, byterangeHeader(job.chosen[0].map.BYTERANGE, 0), { signal: dlCtrl.signal });
+      } catch (e) {
+        if (dlPaused || dlAbort || (e && e.kind === 'abort')) throw e;
+        throw tagErr(e, 'download', { url: initUrl });
+      }
       job.initDone = true;
     }
 
@@ -1327,7 +1404,7 @@ async function runDownload() {
             } catch (e) {
               // 暂停/停止(及其触发的 abort)不是错误
               if (dlPaused || dlAbort || (e && e.kind === 'abort')) return;
-              throw e;
+              throw tagErr(e, 'download', { segIndex: i, url: seg.url });
             }
             segCache.set(ck, buf);
           }
@@ -1429,7 +1506,9 @@ async function runDownload() {
   } catch (e) {
     if (dlAbort) { dlStopped(); return; }
     if (dlPaused) { renderDlControls(); return; }
-    showError('下载失败：' + (e && e.message ? e.message : String(e)));
+    const err = (e && typeof e === 'object') ? e : { message: String(e) };
+    if (!err.stage) err.stage = (err.kind === 'save') ? 'save' : (job.assembling ? 'merge' : 'download');
+    fail('下载失败', err);
     $('phase').textContent = '失败';
     // 分片已齐备时的失败(合成/保存阶段) → 提供「重试合成」(分片走缓存, 不重下)
     if (dlJob && dlJob.doneCount >= dlJob.chosen.length) {
@@ -1487,6 +1566,25 @@ $('dl-btn').addEventListener('click', startDownload);
 $('dl-pause').addEventListener('click', () => { if (dlPaused) resumeDownload(); else pauseDownload(); });
 $('dl-stop').addEventListener('click', stopDownload);
 $('dl-retry').addEventListener('click', retryAssemble);
+
+// 一键复制诊断信息(P0 #2): 本地生成 + 脱敏, 无任何自动上报
+$('diag-btn').addEventListener('click', async () => {
+  const text = buildDiagText();
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+  if (!ok) {
+    // 剪贴板 API 不可用时兜底
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+  showToast(ok ? '诊断信息已复制(URL 已脱敏)' : '复制失败, 请手动截图错误区');
+});
 
 $('btn-finder').addEventListener('click', async () => {
   if (lastDownloadId != null) {

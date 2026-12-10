@@ -10,6 +10,19 @@
   root.STCore = api;                                                          // 浏览器全局
 })(typeof self !== 'undefined' ? self : globalThis, function () {
 
+  // ---------- URL 脱敏(P0 #2: 复制诊断前) ----------
+  // 保留 scheme+host+path 结构; query 整体替换(内含 token/签名);
+  // 路径中 ≥16 位的 token 样段打码(宁过勿漏, 长"正常"文件名也会被码——诊断够用)
+
+  function redactUrl(url) {
+    if (url == null) return '';
+    let u;
+    try { u = new URL(String(url)); } catch (e) { return '(invalid-url)'; }
+    let path = u.pathname;
+    path = path.replace(/\/([A-Za-z0-9_-]{16,})(?=[\/.]|$)/g, '/‹token›');
+    return u.protocol + '//' + u.host + path + (u.search ? '?‹已脱敏›' : '');
+  }
+
   // ---------- 默认网络参数(P0 #1) ----------
 
   const DEFAULT_NET_OPTS = {
@@ -216,6 +229,7 @@
     isRetryable,
     parseRetryAfterMs,
     backoffDelay,
-    makeNet
+    makeNet,
+    redactUrl
   };
 });
