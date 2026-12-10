@@ -1093,6 +1093,90 @@ async function assembleBlob(buffers, initBuf, isFMP4, needsNormalize) {
 
 function dlCacheKey(seg) { return seg.url + (seg.range ? '|' + seg.range : ''); }
 
+// ---------- 保存: 等待真正写盘完成 ----------
+// 修复"显示成功但文件没写入": downloads.download() resolve 只代表下载项创建,
+// 文件写盘是异步的(MDN: 须监听 downloads.onChanged; blob URL 也须完成后才 revoke)。
+// 等待 state → complete; interrupted/超时则抛错(附 Firefox 的中断原因)。
+// 返回真实落盘文件名(uniquify 后可能是 name-1.mp4, 结果面板如实显示)。
+function baseNameOf(p) {
+  return String(p || '').split(/[\\/]/).pop();
+}
+
+function waitForDownload(id, timeoutMs) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (st) => {
+      if (settled) return;
+      settled = true;
+      try { browser.downloads.onChanged.removeListener(listener); } catch (e) {}
+      clearTimeout(timer);
+      resolve(st);
+    };
+    const listener = (delta) => {
+      if (!delta || delta.id !== id) return;
+      if (delta.state && delta.state.current !== 'in_progress') finish(delta.state.current);
+    };
+    try { browser.downloads.onChanged.addListener(listener); } catch (e) {}
+    const timer = setTimeout(() => finish('timeout'), timeoutMs || 600000);
+    // 监听注册前可能已瞬间完成 → 先查一次当前状态
+    browser.downloads.search({ id: id }).then((items) => {
+      const st = items && items[0] && items[0].state;
+      if (st && st !== 'in_progress') finish(st);
+    }).catch(() => {});
+  });
+}
+
+async function saveBlob(blob, proposedName, saveAs) {
+  const url = URL.createObjectURL(blob);
+  let revoked = false;
+  const revoke = (delay) => {
+    if (revoked) return;
+    revoked = true;
+    if (delay > 0) setTimeout(() => URL.revokeObjectURL(url), delay);
+    else URL.revokeObjectURL(url);
+  };
+  try {
+    let id;
+    try {
+      id = await browser.downloads.download({
+        url,
+        filename: proposedName,
+        conflictAction: 'uniquify',
+        saveAs
+      });
+    } catch (e) {
+      throw Object.assign(new Error('保存失败: ' + (e && e.message ? e.message : String(e))), { kind: 'save' });
+    }
+    lastDownloadId = id;
+    const state = await waitForDownload(id, 600000);
+    if (state === 'timeout') {
+      // 写盘超时(超大文件/慢盘): 不立刻 revoke(会杀死仍在进行的写入), 延后再释放
+      revoke(600000);
+      throw Object.assign(new Error('写盘超时(10 分钟未完成), 请查看浏览器下载列表'), { kind: 'save' });
+    }
+    if (state !== 'complete') {
+      let reason = state;
+      try {
+        const items = await browser.downloads.search({ id: id });
+        if (items && items[0] && items[0].error) reason += '(' + items[0].error + ')';
+      } catch (e) {}
+      revoke(0);
+      throw Object.assign(new Error('写入未完成: ' + reason), { kind: 'save' });
+    }
+    // 真实落盘文件名(uniquify 后可能带 -1, 结果面板显示它, 消除"找不到文件"的困惑)
+    let finalPath = proposedName;
+    try {
+      const items = await browser.downloads.search({ id: id });
+      if (items && items[0] && items[0].filename) finalPath = items[0].filename;
+    } catch (e) {}
+    revoke(0);
+    return { id: id, finalPath: finalPath, finalName: baseNameOf(finalPath) };
+  } catch (e) {
+    if (!revoked) revoke(0);
+    throw e;
+  }
+}
+
 function renderDlControls() {
   const box = $('dl-ctrl');
   if (!box) return;
@@ -1309,24 +1393,11 @@ async function runDownload() {
           initBuf,
           groups: rangeIdxs.map((idxs) => idxs.map((i) => results[i]))
         });
-        const url = URL.createObjectURL(merged.blob);
-        let ok = true;
-        try {
-          lastDownloadId = await browser.downloads.download({
-            url,
-            filename: (sub || '') + baseName + '.' + merged.ext,
-            conflictAction: 'uniquify',
-            saveAs
-          });
-        } finally {
-          setTimeout(() => URL.revokeObjectURL(url), 120000);
-        }
-        if (ok) {
-          setDone([baseName + '.' + merged.ext], chosen, '引擎: ffmpeg.wasm 归一化合并', sub);
-          dlJob = null;
-          segCache.clear();
-          return;
-        }
+        const saved = await saveBlob(merged.blob, (sub || '') + baseName + '.' + merged.ext, saveAs);
+        setDone([saved.finalName], chosen, '引擎: ffmpeg.wasm 归一化合并', sub);
+        dlJob = null;
+        segCache.clear();
+        return;
       } catch (e) {
         warning = '多段合并失败（' + (e && e.message ? e.message : String(e)) +
           '），已回退逐段合成：总时长显示可能偏大（视频内容本身完整）';
@@ -1348,18 +1419,8 @@ async function runDownload() {
       const out = await assembleBlob(buffers, initBuf, isFMP4, needsNormalize);
       if (out.warn) warning = out.warn;
       if (out.engine) engines.add(out.engine);
-      const url = URL.createObjectURL(out.blob);
-      try {
-        lastDownloadId = await browser.downloads.download({
-          url,
-          filename: (sub || '') + tg.name + '.' + out.ext,
-          conflictAction: 'uniquify',
-          saveAs
-        });
-      } finally {
-        setTimeout(() => URL.revokeObjectURL(url), 120000);
-      }
-      savedFiles.push(tg.name + '.' + out.ext);
+      const saved = await saveBlob(out.blob, (sub || '') + tg.name + '.' + out.ext, saveAs);
+      savedFiles.push(saved.finalName);
     }
     const engineNote = engines.size ? '引擎: ' + Array.from(engines).join(' + ') : null;
     setDone(savedFiles, chosen, [warning, engineNote].filter(Boolean).join('；'), sub);
