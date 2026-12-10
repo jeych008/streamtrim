@@ -282,7 +282,7 @@
         <button id="vc-full" title="全屏">⛶</button>
       </div>
       <div class="preview-err" id="preview-err" style="display:none">
-        预览加载失败（浏览器可能无法直接播放该流），但下载不受影响。
+        预览加载失败。下载走独立通道，可先试下载；若下载也失败，失败原因会显示在下方错误区。<div id="preview-err-detail" style="margin-top:3px"></div>
       </div>
     </div>
 
@@ -345,6 +345,10 @@
       <div class="phase" id="phase">准备中</div>
       <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
       <div class="bar-detail" id="bar-detail"></div>
+      <div class="dl-ctrl" id="dl-ctrl" style="display:none;margin-top:9px">
+        <button class="btn small" id="dl-pause">⏸ 暂停</button>
+        <button class="btn small" id="dl-stop" style="margin-left:8px;color:#b4232a">⏹ 停止</button>
+      </div>
     </div>
 
     <div class="result" id="result">
@@ -357,6 +361,7 @@
     </div>
 
     <div class="error" id="error"></div>
+    <button class="btn small" id="dl-retry" style="display:none;margin-top:6px">↻ 重试合成(分片已缓存, 不重下)</button>
     <div class="hint" id="hint">拖动滑块选择时段(可多段) · 空格 播放/暂停 · ←/→ ±10秒 · ↑/↓ 音量 · 截取按分片对齐</div>
   </div>
 </div>
@@ -364,6 +369,7 @@
 <script src="browser-polyfill.min.js"></script>
 <script src="hls.min.js"></script>
 <script src="mux.js"></script>
+<script src="core.js"></script>
 <script src="m3u8.js"></script>
 </body>
 </html>

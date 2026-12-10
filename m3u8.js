@@ -18,6 +18,13 @@ let hls = null;
 let previewMode = false;
 let downloading = false;
 let lastDownloadId = null;
+let dlWasPlaying = false;  // 下载前用户是否在播放(结束后按需恢复) — P0 #2.5
+// P0 #4: 下载任务控制(暂停/停止/续传/重试合成)
+let dlCtrl = null;         // 任务级 AbortController(暂停/停止共用, 网络层已预留 signal 钩子)
+let dlPaused = false;      // 暂停请求: 保留任务与分片缓存, 可从断点继续
+let dlAbort = false;       // 停止请求: 终止任务并清缓存
+let dlJob = null;          // 进行中任务: {valid, chosen, results, next, doneCount, bytes, threads, initBuf, initDone, assembling}
+const segCache = new Map(); // 分片会话缓存: key=url(|range) → 已解密数据(暂停/重试合成不重下, 停止清空)
 
 // 区间配色(最多 12 段, 每段独立颜色: [主色, 亮色])
 const RANGE_COLORS = [
@@ -100,19 +107,44 @@ function segVal(id) {
 }
 
 // ---------- 网络请求(扩展有 host 权限,走浏览器网络栈) ----------
+// P0 #1: 分片 / AES key / EXT-X-MAP init / 播放列表统一走 core.js 的重试与超时层
+// (连接超时与读取空闲超时分开; 5xx/429/超时/网络错误重试, 403/404/取消不重试)
+const net = STCore.makeNet();
 
-async function fetchText(url) {
-  const r = await fetch(url, { credentials: 'omit', referrer: referer || undefined });
-  if (!r.ok) throw new Error('HTTP ' + r.status + ' : ' + url);
-  return await r.text();
+// 会话网络参数(settings 可覆盖: retries / connectTimeoutMs / idleTimeoutMs)
+let netOpts = {};
+
+function clampInt(v, lo, hi, dflt) {
+  const n = parseInt(v, 10);
+  return isNaN(n) ? dflt : Math.max(lo, Math.min(hi, n));
 }
 
-async function fetchBuf(url, range) {
-  const opts = { credentials: 'omit', referrer: referer || undefined };
-  if (range) opts.headers = { 'Range': range };
-  const r = await fetch(url, opts);
-  if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status + ' : ' + url);
-  return new Uint8Array(await r.arrayBuffer());
+function netOptsFrom(s) {
+  s = s || {};
+  return {
+    attempts: clampInt(s.retries, 1, 10, 3),
+    connectTimeoutMs: clampInt(s.connectTimeoutMs, 3000, 120000, 15000),
+    idleTimeoutMs: clampInt(s.idleTimeoutMs, 3000, 300000, 30000)
+  };
+}
+
+async function loadNetOpts() {
+  try {
+    const r = await browser.storage.local.get('settings');
+    netOpts = netOptsFrom(r.settings);
+  } catch (e) { netOpts = netOptsFrom(null); }
+}
+
+async function fetchText(url) {
+  return net.fetchWithRetry(url,
+    { credentials: 'omit', referrer: referer || undefined },
+    Object.assign({ as: 'text' }, netOpts));
+}
+
+async function fetchBuf(url, range, opts) {
+  const init = { credentials: 'omit', referrer: referer || undefined };
+  if (range) init.headers = { 'Range': range };
+  return net.fetchWithRetry(url, init, Object.assign({}, netOpts, opts || {}));
 }
 
 // ---------- 保存偏好 ----------
@@ -276,7 +308,11 @@ function pickVariantIdx(vs) {
 
 const keyCache = new Map();
 async function getKeyBytes(keyUri) {
-  if (!keyCache.has(keyUri)) keyCache.set(keyUri, await fetchBuf(keyUri));
+  if (!keyCache.has(keyUri)) {
+    // 缓存 Promise(并发去重); 失败不缓存(P0 #1: 密钥失败下次重新获取)
+    const p = fetchBuf(keyUri).catch((e) => { keyCache.delete(keyUri); throw e; });
+    keyCache.set(keyUri, p);
+  }
   return keyCache.get(keyUri);
 }
 
@@ -759,7 +795,10 @@ async function switchVariant() {
     renderTimeline();
     syncTimeUI();
     if (hls && hls.levels) {
-      const lv = hls.levels.findIndex((l) => l.url === variants[idx].url);
+      // hls.js 1.7 的 level.url 是数组(冗余流支持), 须取首元素比较;
+      // 旧写法字符串恒不匹配 → currentLevel 从未设置 → 预览画质从不切换
+      const lv = hls.levels.findIndex((l) =>
+        (Array.isArray(l.url) ? l.url[0] : l.url) === variants[idx].url);
       if (lv >= 0) hls.currentLevel = lv;
     }
   } catch (e) {
@@ -769,14 +808,122 @@ async function switchVariant() {
 
 // ---------- hls.js 预览 ----------
 
+// 自定义 hls.js 加载器: fetch 实现, 携带来源页 Referer + credentials:'omit'。
+// 原因: XHR 无法设置 Referer(浏览器禁止头), 防盗链 CDN 会拒绝扩展页来源的
+// 预览请求, 造成"原站能播、扩展页预览 403"的错位; 下载通道(fetchBuf 显式
+// referrer)不带此问题。此处让预览与下载的请求指纹一致。
+// 重试/超时/缓存策略仍由 hls.js 自身负责, 此加载器只做单次请求 + 超时上报。
+function createHlsLoader(ref) {
+  function emptyStats() {
+    return {
+      aborted: false, loaded: 0, retry: 0, total: 0, chunkCount: 0, bwEstimate: 0,
+      loading: { start: 0, first: 0, end: 0 },
+      parsing: { start: 0, end: 0 },
+      buffering: { start: 0, end: 0 }
+    };
+  }
+  function resetStats(s) {
+    // 原位重置(不替换引用): hls.js 在调用 load() 前已把 frag.stats 指到本对象;
+    // retry 计数由 hls.js 维护(重试时回填), 重置时保留
+    s.aborted = false; s.loaded = 0; s.total = 0; s.chunkCount = 0; s.bwEstimate = 0;
+    s.loading.start = 0; s.loading.first = 0; s.loading.end = 0;
+    s.parsing.start = 0; s.parsing.end = 0;
+    s.buffering.start = 0; s.buffering.end = 0;
+    return s;
+  }
+  function HlsFetchLoader(config) {
+    this.config = config;
+    this.stats = emptyStats();   // hls.js 构造后立即访问 stats(转移 retry), 必须就位
+    this.ctrl = null;
+  }
+  HlsFetchLoader.prototype.destroy = function () { this.abort(); };
+  HlsFetchLoader.prototype.abort = function () {
+    if (this.ctrl) { try { this.ctrl.abort(); } catch (e) {} }
+    this.stats.aborted = true;
+  };
+  HlsFetchLoader.prototype.load = function (context, config, callbacks) {
+    const self = this;
+    const stats = resetStats(this.stats);
+    stats.loading.start = performance.now();
+    this.ctrl = new AbortController();
+    const headers = {};
+    // Range 语义与 hls.js XhrLoader/FetchLoader 严格一致:
+    // rangeEnd 为真(非 0)才发头。hls.js 对普通分片恒传 rangeStart:0/rangeEnd:0,
+    // 之前用 "!= null" 判定会发出畸形 "bytes=0--1" → 严格 CDN 返回 416(fragLoadError)
+    if (context.rangeEnd) {
+      headers['Range'] = 'bytes=' + context.rangeStart + '-' + (context.rangeEnd - 1);
+    }
+    const timeout = (config && config.timeout) || 20000;
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try { self.ctrl.abort(); } catch (e) {}
+      callbacks.onTimeout(stats, context, null);
+    }, timeout);
+    fetch(context.url, {
+      method: 'GET',
+      credentials: 'omit',
+      referrer: ref || undefined,
+      headers: headers,
+      signal: this.ctrl.signal
+    }).then((resp) => {
+      clearTimeout(timer);
+      if (timedOut) return;
+      stats.loading.first = performance.now();
+      if (!resp.ok) {
+        callbacks.onError(
+          { code: resp.status, text: resp.statusText || ('HTTP ' + resp.status) },
+          context, resp, stats);
+        return;
+      }
+      const p = (context.responseType === 'arraybuffer') ? resp.arrayBuffer() : resp.text();
+      return p.then((data) => {
+        stats.loading.end = performance.now();
+        stats.loaded = stats.total =
+          (data && (data.byteLength != null ? data.byteLength : data.length)) || 0;
+        // response.url 用真实地址(重定向后), 相对分片路径按它解析
+        callbacks.onSuccess(
+          { url: resp.url || context.url, data: data }, stats, context, resp);
+      });
+    }).catch((e) => {
+      clearTimeout(timer);
+      if (timedOut || stats.aborted) return;
+      callbacks.onError(
+        { code: 0, text: 'network error: ' + (e && e.message ? e.message : String(e)) },
+        context, null, stats);
+    });
+  };
+  return HlsFetchLoader;
+}
+
+// 最近一次 hls.js 致命错误(预览失败的真实原因, 不再吞掉; 将并入 P0 #2 复制诊断)
+let previewLastError = null;
+
+function hostOf(u) {
+  try { return new URL(u).host; } catch (e) { return String(u); }
+}
+
+function renderPreviewErr() {
+  const det = $('preview-err-detail');
+  if (det) {
+    det.textContent = previewLastError
+      ? '原因: ' + previewLastError.details +
+        (previewLastError.status ? ' · HTTP ' + previewLastError.status : '') +
+        (previewLastError.url ? ' · ' + hostOf(previewLastError.url) : '')
+      : '';
+  }
+  $('preview-err').style.display = 'block';
+}
+
 function attachPreview() {
   if (!window.Hls || !Hls.isSupported()) {
-    $('preview-err').style.display = 'block';
+    renderPreviewErr();
     return;
   }
   try {
     // 大缓冲: 拖回看过的区间即时播放
     hls = new Hls({
+      loader: createHlsLoader(referer),
       maxBufferLength: 60,
       maxMaxBufferLength: 120,
       backBufferLength: 90,
@@ -786,10 +933,18 @@ function attachPreview() {
     hls.loadSource(m3u8Url);
     hls.attachMedia(video);
     hls.on(Hls.Events.ERROR, (evt, data) => {
-      if (data && data.fatal) $('preview-err').style.display = 'block';
+      if (data && data.fatal) {
+        previewLastError = {
+          details: data.details || String(data.type),
+          status: (data.response && data.response.code) || null,
+          url: data.url || (data.frag && data.frag.url) || '',
+          text: (data.error && data.error.message) || ''
+        };
+        renderPreviewErr();
+      }
     });
   } catch (e) {
-    $('preview-err').style.display = 'block';
+    renderPreviewErr();
   }
 }
 
@@ -934,60 +1089,191 @@ async function assembleBlob(buffers, initBuf, isFMP4, needsNormalize) {
   };
 }
 
+// ---------- P0 #4: 任务控制(暂停/停止/续传/重试合成) ----------
+
+function dlCacheKey(seg) { return seg.url + (seg.range ? '|' + seg.range : ''); }
+
+function renderDlControls() {
+  const box = $('dl-ctrl');
+  if (!box) return;
+  const active = downloading && dlJob;
+  box.style.display = active ? '' : 'none';
+  const pb = $('dl-pause');
+  if (pb) {
+    pb.textContent = dlPaused ? '▶ 继续下载' : '⏸ 暂停';
+    pb.style.display = (dlJob && dlJob.assembling) ? 'none' : '';  // 合成阶段不可暂停
+  }
+}
+
+function dlStopped() {
+  dlJob = null;
+  segCache.clear();          // 停止即清缓存(取消后无残留)
+  $('progress-box').classList.remove('show');
+  showToast('已停止下载');
+}
+
+function pauseDownload() {
+  if (!downloading || dlPaused || !dlJob) return;
+  if (dlJob.assembling) { showToast('正在合成, 暂不可暂停(可停止)'); return; }
+  dlPaused = true;
+  if (dlCtrl) { try { dlCtrl.abort(); } catch (e) {} }
+  $('phase').textContent = '已暂停(已下分片已缓存)';
+  renderDlControls();
+  showToast('已暂停, 「继续」将从断点续传');
+}
+
+function resumeDownload() {
+  if (!downloading || !dlPaused || !dlJob) return;
+  dlPaused = false;
+  dlCtrl = new AbortController();
+  setPhase('下载分片', dlJob.doneCount, dlJob.chosen.length, dlJob.bytes);
+  renderDlControls();
+  runDownload();
+}
+
+function stopDownload() {
+  if (!downloading) return;
+  dlAbort = true;
+  dlPaused = false;
+  if (dlCtrl) { try { dlCtrl.abort(); } catch (e) {} }
+}
+
+// 合成/保存阶段失败且分片齐备 → 仅重跑合成, 分片全部走缓存不重下
+function retryAssemble() {
+  if (downloading || !dlJob || dlJob.doneCount < dlJob.chosen.length) return;
+  downloading = true;
+  dlPaused = false;
+  dlAbort = false;
+  $('dl-btn').disabled = true;
+  $('dl-retry').style.display = 'none';
+  hideError();
+  dlCtrl = new AbortController();
+  renderDlControls();
+  runDownload();
+}
+
 async function startDownload() {
   if (downloading || !mediaSegs.length) return;
   const valid = ranges.filter((r) => r.e - r.s >= 0.5);
   if (!valid.length) { showError('请先选择至少一个 0.5 秒以上的区间'); return; }
   downloading = true;
+  dlPaused = false;
+  dlAbort = false;
   $('dl-btn').disabled = true;
   $('result').classList.remove('show');
   hideError();
+  $('dl-retry').style.display = 'none';
 
+  // P0 #2.5: hls.js 预缓冲与下载分片并发会占满同域连接配额(实测导致下载假死)。
+  // 先暂停预览并停止 hls 加载以释放连接; 记录原本是否在播放, 结束后按需恢复。
+  dlWasPlaying = !video.paused;
+  video.pause();
+  if (hls) { try { hls.stopLoad(); } catch (e) {} }
+  if (dlWasPlaying) showToast('已暂停播放以释放连接');
+
+  // 构建任务(所选区间在任务期内固定; 已缓存的分片会在引擎里命中, 不重下)
+  const chosen = selectUnion(mediaSegs, valid);
+  if (!chosen.length) {
+    downloading = false;
+    $('dl-btn').disabled = false;
+    showError('所选时间范围内没有分片');
+    return;
+  }
+  resolveByteranges(chosen);
+  const stored = await browser.storage.local.get('settings');
+  const threads = Math.max(1, Math.min(16, (stored.settings && stored.settings.threads) || 6));
+  netOpts = netOptsFrom(stored.settings);   // 每次下载前刷新网络参数
+  dlJob = {
+    valid, chosen,
+    results: new Array(chosen.length),
+    next: 0, doneCount: 0, bytes: 0,
+    inflight: new Set(),     // 在途分片索引(暂停打断的"已取未完成"靠回扫+此标记找回)
+    threads, initBuf: null, initDone: false, assembling: false
+  };
+  dlCtrl = new AbortController();
+  renderDlControls();
+  await runDownload();
+}
+
+// 可续传下载引擎(暂停/停止退出, 缓存命中跳过; 合成失败可重入)
+async function runDownload() {
+  const job = dlJob;
   let warning = null;
   try {
-    // 1. 多区间并集(一次性下载, 避免重复分片)
-    const chosen = selectUnion(mediaSegs, valid);
-    if (!chosen.length) throw new Error('所选时间范围内没有分片');
-    resolveByteranges(chosen);
-
-    const stored = await browser.storage.local.get('settings');
-    const threads = Math.max(1, Math.min(16, (stored.settings && stored.settings.threads) || 6));
-
-    // 2. init 分片 (fMP4)
-    let initBuf = null;
-    if (chosen[0].map && chosen[0].map.URI) {
+    // 1. init 分片 (fMP4; 续传/重试时已完成则跳过)
+    if (!job.initDone && job.chosen[0].map && job.chosen[0].map.URI) {
       setPhase('下载 init 分片', 0, 0);
-      initBuf = await fetchBuf(
-        absUrl(chosen[0].map.URI, mediaBase),
-        byterangeHeader(chosen[0].map.BYTERANGE, 0)
+      job.initBuf = await fetchBuf(
+        absUrl(job.chosen[0].map.URI, mediaBase),
+        byterangeHeader(job.chosen[0].map.BYTERANGE, 0),
+        { signal: dlCtrl.signal }
       );
+      job.initDone = true;
     }
 
-    // 3. 并发下载并解密
-    setPhase('下载分片', 0, chosen.length);
-    const results = new Array(chosen.length);
-    let next = 0, doneCount = 0, bytes = 0;
+    // 2. 并发下载并解密(P0 #4: 缓存命中跳过 → 暂停后继续不重下)
+    setPhase('下载分片', job.doneCount, job.chosen.length, job.bytes);
     const worker = async () => {
-      while (next < chosen.length) {
-        const i = next++;
-        const seg = chosen[i];
-        let buf = await fetchBuf(seg.url, seg.range);
-        if (seg.key && seg.key.URI) {
-          const keyBytes = await getKeyBytes(absUrl(seg.key.URI, mediaBase));
-          const iv = seg.key.IV ? hexToBytes(seg.key.IV) : seqToIv(seg.seq);
-          buf = await aesDecrypt(buf, keyBytes, iv);
+      while (true) {
+        if (dlPaused || dlAbort) return;             // 用户操作 → 静默退出
+        let i = -1;
+        if (job.next < job.chosen.length) {
+          i = job.next++;
+        } else {
+          // 回扫: 找回被暂停打断的"已取走未完成"分片(next 指针已越过它们)
+          for (let k = 0; k < job.chosen.length; k++) {
+            if (job.results[k] === undefined && !job.inflight.has(k)) { i = k; break; }
+          }
+          if (i < 0) return;                          // 全部完成或全部在途
         }
-        results[i] = buf;
-        doneCount++;
-        bytes += buf.length;
-        setPhase('下载分片', doneCount, chosen.length, bytes);
+        if (job.results[i] !== undefined) continue;   // 已完成(缓存回填)
+        job.inflight.add(i);
+        try {
+          const seg = job.chosen[i];
+          const ck = dlCacheKey(seg);
+          let buf = segCache.get(ck);
+          if (buf === undefined) {
+            try {
+              buf = await fetchBuf(seg.url, seg.range, { signal: dlCtrl.signal });
+              if (seg.key && seg.key.URI) {
+                const keyBytes = await getKeyBytes(absUrl(seg.key.URI, mediaBase));
+                const iv = seg.key.IV ? hexToBytes(seg.key.IV) : seqToIv(seg.seq);
+                buf = await aesDecrypt(buf, keyBytes, iv);
+              }
+            } catch (e) {
+              // 暂停/停止(及其触发的 abort)不是错误
+              if (dlPaused || dlAbort || (e && e.kind === 'abort')) return;
+              throw e;
+            }
+            segCache.set(ck, buf);
+          }
+          job.results[i] = buf;
+          job.doneCount++;
+          job.bytes += buf.length;
+          setPhase('下载分片', job.doneCount, job.chosen.length, job.bytes);
+        } finally {
+          job.inflight.delete(i);   // 任何退出路径都清在途标记(暂停后可被回扫找回)
+        }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(threads, chosen.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(job.threads, job.chosen.length) }, worker));
+    if (dlPaused) { renderDlControls(); return; }   // 暂停: 保持任务, 等待「继续」
+    if (dlAbort) { dlStopped(); return; }
+    // 防御: 分片必须齐备才进入合成(缺片策略是 P0 #3 的范畴, 此处不该缺)
+    const missing = job.results.findIndex((r) => r === undefined);
+    if (missing >= 0) throw new Error('分片 #' + missing + ' 意外缺失(任务被中断?)');
 
+    // —— 以下为合成与保存(数据全部来自 job/缓存, 不访问网络) ——
+    job.assembling = true;
+    renderDlControls();                              // 合成阶段隐藏暂停按钮
+    if (dlAbort) { dlStopped(); return; }
+    const chosen = job.chosen;
+    const results = job.results;
+    const initBuf = job.initBuf;
+    const valid = job.valid;
     const isFMP4 = !!initBuf || chosen.every((s) => /\.(m4s|mp4)(\?|$)/i.test(s.url));
 
-    // 4. 保存选项
+    // 3. 保存选项
     const baseName = sanitizeFilename($('filename').value) || defaultFilename();
     let sub = $('subfolder-input').value.trim().replace(/^\/+|\/+$/g, '');
     if (sub) {
@@ -997,7 +1283,7 @@ async function startDownload() {
     const saveAs = segVal('save-mode') === 'ask';
     const multiMode = segVal('multi-mode') || 'split';
 
-    // 5. 目标文件: 单区间/合并 → 一个; 分段 → 每区间一个
+    // 4. 目标文件: 单区间/合并 → 一个; 分段 → 每区间一个
     const idxMap = new Map();
     chosen.forEach((s, i) => idxMap.set(s, i));
     const rangeIdxs = valid
@@ -1014,7 +1300,7 @@ async function startDownload() {
     }
     if (!targets.length) throw new Error('没有可保存的片段');
 
-    // 6. 多段合并: 各段独立成文件 + concat demuxer 归一化时间轴
+    // 5. 多段合并: 各段独立成文件 + concat demuxer 归一化时间轴
     if (multiMode === 'merge' && rangeIdxs.length > 1) {
       setPhase('多段合并(归一化时间戳)…');
       try {
@@ -1037,6 +1323,8 @@ async function startDownload() {
         }
         if (ok) {
           setDone([baseName + '.' + merged.ext], chosen, '引擎: ffmpeg.wasm 归一化合并', sub);
+          dlJob = null;
+          segCache.clear();
           return;
         }
       } catch (e) {
@@ -1045,10 +1333,11 @@ async function startDownload() {
       }
     }
 
-    // 7. 逐个合成并保存
+    // 6. 逐个合成并保存(目标间检查停止)
     const savedFiles = [];
     const engines = new Set();
     for (let ti = 0; ti < targets.length; ti++) {
+      if (dlAbort) { dlStopped(); return; }
       const tg = targets[ti];
       const buffers = tg.idxs.map((i) => results[i]);
       // 时间戳归一化判定: 分片连续 且 从 0 开始 → 可直接拼接; 否则过 ffmpeg
@@ -1074,12 +1363,28 @@ async function startDownload() {
     }
     const engineNote = engines.size ? '引擎: ' + Array.from(engines).join(' + ') : null;
     setDone(savedFiles, chosen, [warning, engineNote].filter(Boolean).join('；'), sub);
+    dlJob = null;
+    segCache.clear();     // 任务完成, 缓存使命结束
   } catch (e) {
-    showError('下载失败：' + e.message);
+    if (dlAbort) { dlStopped(); return; }
+    if (dlPaused) { renderDlControls(); return; }
+    showError('下载失败：' + (e && e.message ? e.message : String(e)));
     $('phase').textContent = '失败';
+    // 分片已齐备时的失败(合成/保存阶段) → 提供「重试合成」(分片走缓存, 不重下)
+    if (dlJob && dlJob.doneCount >= dlJob.chosen.length) {
+      $('dl-retry').style.display = '';
+    }
   } finally {
-    downloading = false;
-    $('dl-btn').disabled = false;
+    if (!dlPaused) {
+      downloading = false;
+      $('dl-btn').disabled = false;
+      renderDlControls();
+      // 恢复预览: hls 重新可加载; 仅当下载前在播放时自动续播(P0 #2.5)
+      const resume = dlWasPlaying;
+      dlWasPlaying = false;
+      if (hls) { try { hls.startLoad(); } catch (e) {} }
+      if (resume) video.play().catch(() => {});
+    }
   }
 }
 
@@ -1117,6 +1422,10 @@ $('btn-all').addEventListener('click', () => {
   renderTimeline();
 });
 $('dl-btn').addEventListener('click', startDownload);
+// P0 #4: 任务控制按钮
+$('dl-pause').addEventListener('click', () => { if (dlPaused) resumeDownload(); else pauseDownload(); });
+$('dl-stop').addEventListener('click', stopDownload);
+$('dl-retry').addEventListener('click', retryAssemble);
 
 $('btn-finder').addEventListener('click', async () => {
   if (lastDownloadId != null) {
@@ -1136,6 +1445,7 @@ for (const segId of ['save-mode', 'multi-mode']) {
 }
 $('subfolder-input').addEventListener('change', savePrefsNow);
 loadPrefs();
+loadNetOpts();
 
 // 键盘控制: ←/→ ±10 秒, ↑/↓ 音量
 document.addEventListener('keydown', (e) => {
