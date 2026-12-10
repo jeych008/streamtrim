@@ -1,4 +1,6 @@
 .DS_Store
 ffmpeg/core/ffmpeg-core.wasm
+.chromium-build/
+dist/
 *.xpi
 *.zip
