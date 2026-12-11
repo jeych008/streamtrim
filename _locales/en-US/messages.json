@@ -7,7 +7,6 @@
     "message": "Detects HLS/M3U8 streams; pick time ranges, download segments concurrently, decrypt standard AES-128, merge to MP4.",
     "description": "Extension description shown in the add-on manager."
   },
-
   "app_name": {
     "message": "Segment Downloader",
     "description": "Page title and header of the downloader page."
@@ -200,7 +199,6 @@
     "message": "Drag sliders to select ranges (multiple allowed) · Space play/pause · ←/→ ±10s · ↑/↓ volume · Cuts align to segments",
     "description": "Keyboard/hint line at the bottom of the page."
   },
-
   "popup_cur_initial": {
     "message": "Videos detected on this page",
     "description": "Popup heading before the tab title is known."
@@ -245,7 +243,6 @@
     "message": "(untitled)",
     "description": "Fallback title when a page has no title."
   },
-
   "btn_inpage": {
     "message": "⬇ Download with M3U8 segments",
     "description": "In-page floating button label."
@@ -253,5 +250,345 @@
   "btn_inpage_title": {
     "message": "Open Segment Downloader",
     "description": "In-page floating button tooltip."
+  },
+  "toast_time_format": {
+    "message": "Time format: 90 / 1:30 / 0:01:30.5",
+    "description": "区间列表时间输入格式提示"
+  },
+  "toast_stopped": {
+    "message": "Download stopped",
+    "description": "停止下载 toast"
+  },
+  "toast_merging_no_pause": {
+    "message": "Assembling — pause unavailable (stop still works)",
+    "description": "合成中不可暂停 toast"
+  },
+  "toast_paused_resume": {
+    "message": "Paused — resume continues from where it left off",
+    "description": "暂停 toast"
+  },
+  "toast_paused_preview": {
+    "message": "Preview paused to free connections",
+    "description": "下载前暂停预览 toast"
+  },
+  "toast_set_start": {
+    "message": "Start → $1",
+    "description": "设起点 toast, $1=时间"
+  },
+  "toast_set_end": {
+    "message": "End → $1",
+    "description": "设终点 toast, $1=时间"
+  },
+  "toast_max_ranges": {
+    "message": "Up to 32 ranges",
+    "description": "区间数上限 toast"
+  },
+  "toast_added_range": {
+    "message": "Added range #$1",
+    "description": "添加区间 toast, $1=序号"
+  },
+  "toast_diag_copied": {
+    "message": "Diagnostics copied (URLs redacted)",
+    "description": "复制诊断成功 toast"
+  },
+  "toast_copy_failed": {
+    "message": "Copy failed — screenshot the error area manually",
+    "description": "复制诊断失败 toast"
+  },
+  "toast_playing": {
+    "message": "▶ Playing",
+    "description": "空格键播放 toast"
+  },
+  "toast_back10": {
+    "message": "⏪ Back 10s",
+    "description": "左方向键 toast"
+  },
+  "toast_fwd10": {
+    "message": "⏩ Forward 10s",
+    "description": "右方向键 toast"
+  },
+  "toast_vol": {
+    "message": "🔊 Volume $1%",
+    "description": "音量增大 toast, $1=百分比"
+  },
+  "toast_vol_low": {
+    "message": "🔉 Volume $1%",
+    "description": "音量减小 toast, $1=百分比"
+  },
+  "phase_load_wasm": {
+    "message": "Loading ffmpeg.wasm engine (~32MB, first time)…",
+    "description": "wasm 引擎加载阶段"
+  },
+  "phase_remux": {
+    "message": "ffmpeg.wasm remuxing and normalizing timestamps…",
+    "description": "wasm 重包装阶段"
+  },
+  "phase_downloading": {
+    "message": "Downloading segments",
+    "description": "下载分片阶段"
+  },
+  "phase_init_seg": {
+    "message": "Fetching init segment",
+    "description": "init 分片阶段"
+  },
+  "phase_merging": {
+    "message": "Merging ranges (normalizing timestamps)…",
+    "description": "多段合并阶段"
+  },
+  "phase_assemble_file": {
+    "message": "Assembling file $1/$2",
+    "description": "逐文件合成阶段, $1/$2=进度"
+  },
+  "phase_done": {
+    "message": "Done",
+    "description": "完成阶段"
+  },
+  "phase_paused": {
+    "message": "Paused (finished segments cached)",
+    "description": "暂停阶段"
+  },
+  "phase_failed": {
+    "message": "Failed",
+    "description": "失败阶段"
+  },
+  "err_load_playlist": {
+    "message": "Failed to read playlist",
+    "description": "loadAll 失败前缀"
+  },
+  "err_switch_quality": {
+    "message": "Failed to switch quality",
+    "description": "switchVariant 失败前缀"
+  },
+  "err_download": {
+    "message": "Download failed",
+    "description": "runDownload 失败前缀"
+  },
+  "err_range_too_short": {
+    "message": "Select at least one range of 0.5s or longer first",
+    "description": "无有效区间"
+  },
+  "err_no_segments_in_range": {
+    "message": "No segments in the selected time range",
+    "description": "所选范围无分片"
+  },
+  "err_url_invalid": {
+    "message": "Enter an m3u8 URL starting with http(s)",
+    "description": "地址格式无效"
+  },
+  "err_no_variants": {
+    "message": "Master playlist has no quality variants",
+    "description": "主列表无画质"
+  },
+  "err_nested_too_deep": {
+    "message": "Playlist nesting too deep",
+    "description": "嵌套超深"
+  },
+  "err_no_media_segments": {
+    "message": "Playlist has no segments",
+    "description": "媒体列表无分片"
+  },
+  "err_enc_method": {
+    "message": "Encryption method $1 is not supported (AES-128 only)",
+    "description": "加密方式不支持, $1=方法名"
+  },
+  "err_variant_no_segments": {
+    "message": "This quality level has no segments",
+    "description": "该画质无分片"
+  },
+  "err_script_load": {
+    "message": "Failed to load script: $1",
+    "description": "脚本加载失败, $1=地址"
+  },
+  "err_ffmpeg_global": {
+    "message": "ffmpeg.js global not ready",
+    "description": "wasm 全局缺失"
+  },
+  "err_wasm_load": {
+    "message": "ffmpeg.wasm engine failed to load: $1",
+    "description": "wasm 引擎加载失败, $1=原因"
+  },
+  "err_wasm_empty": {
+    "message": "ffmpeg.wasm produced empty output",
+    "description": "wasm 输出为空"
+  },
+  "err_wasm_merge_empty": {
+    "message": "ffmpeg.wasm merge produced empty output",
+    "description": "wasm 合并输出为空"
+  },
+  "err_save": {
+    "message": "Save failed: $1",
+    "description": "保存调用失败, $1=原因"
+  },
+  "err_save_timeout": {
+    "message": "Timed out waiting for the file to finish writing (10 min) — check the browser downloads list",
+    "description": "写盘超时"
+  },
+  "err_save_incomplete": {
+    "message": "Write did not complete: $1",
+    "description": "写入中断, $1=原因"
+  },
+  "err_segments_missing": {
+    "message": "$1 segments missing (first #$2, $3–$4)",
+    "description": "缺片失败, $1=数量 $2=序号 $3/$4=时间段"
+  },
+  "err_nothing_to_save": {
+    "message": "Nothing left to save",
+    "description": "无目标可保存"
+  },
+  "err_nothing_to_save_note": {
+    "message": " ($1)",
+    "description": "无目标可保存时的缺片注记括号, $1=注记"
+  },
+  "err_part_stage": {
+    "message": "stage $1",
+    "description": "错误结构化后缀: 阶段, $1=parse/download/merge/save"
+  },
+  "err_part_seg": {
+    "message": "segment #$1",
+    "description": "错误结构化后缀: 分片序号"
+  },
+  "err_part_attempt": {
+    "message": "attempt $1",
+    "description": "错误结构化后缀: 尝试次数"
+  },
+  "n_files": {
+    "message": "$1 files",
+    "description": "多文件结果, $1=数量(复数)"
+  },
+  "n_files_one": {
+    "message": "1 file",
+    "description": "单文件结果(英文单数)"
+  },
+  "seg_hit": {
+    "message": "$1/$2 segments",
+    "description": "命中分片统计, $1=选中 $2=总数"
+  },
+  "saved_to_sub": {
+    "message": ", saved to \"$1\"",
+    "description": "子文件夹注记, $1=文件夹名"
+  },
+  "note_lead": {
+    "message": ", $1",
+    "description": "结果面板追加注记, $1=注记"
+  },
+  "engine_note": {
+    "message": "Engine: $1",
+    "description": "引擎注记, $1=引擎名列表"
+  },
+  "engine_fmp4": {
+    "message": "fMP4 direct concat",
+    "description": "引擎: fMP4 直拼"
+  },
+  "engine_mux": {
+    "message": "mux.js remux",
+    "description": "引擎: mux.js"
+  },
+  "engine_wasm": {
+    "message": "ffmpeg.wasm normalization",
+    "description": "引擎: wasm 归一化"
+  },
+  "engine_fmp4_unnorm": {
+    "message": "fMP4 direct concat (unnormalized)",
+    "description": "引擎: fMP4 未归一化"
+  },
+  "engine_ts_fallback": {
+    "message": "TS fallback",
+    "description": "引擎: TS 兜底"
+  },
+  "engine_wasm_merge": {
+    "message": "ffmpeg.wasm normalized merge",
+    "description": "引擎: wasm 合并"
+  },
+  "warn_unnorm": {
+    "message": "Timestamps not normalized: the player may show a longer total duration (content itself is intact); ffmpeg.wasm: $1",
+    "description": "未归一化警告, $1=wasm 失败原因"
+  },
+  "warn_ts_saved": {
+    "message": "TS→MP4 conversion failed; saved as TS (plays in VLC); ffmpeg.wasm: $1",
+    "description": "TS 兜底警告, $1=wasm 失败原因"
+  },
+  "warn_merge_fallback": {
+    "message": "Multi-range merge failed ($1); fell back to per-range assembly: total duration may appear longer (content itself is intact)",
+    "description": "合并回退警告, $1=失败原因"
+  },
+  "seg_miss_item": {
+    "message": "#$1 ($2–$3)",
+    "description": "缺片清单单项, $1=序号 $2/$3=时间段"
+  },
+  "seg_miss_note": {
+    "message": "Skipped $1 missing segments: $2",
+    "description": "缺片注记, $1=数量 $2=清单"
+  },
+  "seg_miss_more": {
+    "message": "etc.",
+    "description": "缺片清单截断后缀(>5 项)"
+  },
+  "range_label_one": {
+    "message": "$1 → $2 ($3 s)",
+    "description": "单区间标签, $1/$2=起止 $3=秒数"
+  },
+  "ranges_label": {
+    "message": "$1 ranges · $2 s total",
+    "description": "多区间标签, $1=个数 $2=总秒数"
+  },
+  "handle_title": {
+    "message": "Range #$1 $2",
+    "description": "手柄提示, $1=序号 $2=起点/终点"
+  },
+  "word_start": {
+    "message": "start",
+    "description": "手柄提示: 起点"
+  },
+  "word_end": {
+    "message": "end",
+    "description": "手柄提示: 终点"
+  },
+  "preview_this": {
+    "message": "Preview this range",
+    "description": "区间列表预览按钮提示"
+  },
+  "delete_this": {
+    "message": "Delete this range",
+    "description": "区间列表删除按钮提示"
+  },
+  "n_segments": {
+    "message": "$1 segments",
+    "description": "分片数统计, $1=数量"
+  },
+  "enc_stream_badge": {
+    "message": "🔒 AES-128 encrypted stream",
+    "description": "加密流徽标"
+  },
+  "hint_live": {
+    "message": "Note: this stream has no end marker (live stream); cuts may be incomplete.",
+    "description": "直播流提示(替换底部 hint)"
+  },
+  "default_quality": {
+    "message": " (default)",
+    "description": "画质选项默认后缀"
+  },
+  "single_quality": {
+    "message": "Single quality",
+    "description": "单画质占位选项"
+  },
+  "reason_line": {
+    "message": "Cause: $1",
+    "description": "预览失败原因行, $1=详情"
+  },
+  "src_from_page": {
+    "message": "From page: $1",
+    "description": "来源显示(带页面标题), $1=标题"
+  },
+  "src_from_url": {
+    "message": "Source: $1",
+    "description": "来源显示(直链), $1=地址"
+  },
+  "dl_resume": {
+    "message": "▶ Resume",
+    "description": "下载控制: 继续"
+  },
+  "adv_toggle_open": {
+    "message": "▾ Advanced options",
+    "description": "高级选项展开态"
   }
 }
