@@ -3,6 +3,9 @@
 
 'use strict';
 
+// 静态文案按 UI 语言渲染(applyDom 会同步 document lang)
+STi18n.applyDom();
+
 const qs = new URLSearchParams(location.search);
 let m3u8Url = qs.get('url') || '';
 let pageTitle = qs.get('title') || '';

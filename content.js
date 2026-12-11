@@ -38,8 +38,8 @@
     document.head.appendChild(style);
     button = document.createElement('div');
     button.className = 'm3u8dl-btn';
-    button.textContent = '⬇ 用 M3U8 分段下载';
-    button.title = '打开 分段下载器';
+    button.textContent = (typeof STi18n !== 'undefined') ? STi18n.t('btn_inpage') : '⬇ 用 M3U8 分段下载';
+    button.title = (typeof STi18n !== 'undefined') ? STi18n.t('btn_inpage_title') : '打开 分段下载器';
     button.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();

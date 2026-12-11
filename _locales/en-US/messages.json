@@ -6,5 +6,252 @@
   "extDesc": {
     "message": "Detects HLS/M3U8 streams; pick time ranges, download segments concurrently, decrypt standard AES-128, merge to MP4.",
     "description": "Extension description shown in the add-on manager."
+  },
+
+  "app_name": {
+    "message": "Segment Downloader",
+    "description": "Page title and header of the downloader page."
+  },
+  "ph_url": {
+    "message": "Paste an m3u8 URL…",
+    "description": "Placeholder of the URL input."
+  },
+  "btn_load": {
+    "message": "Load",
+    "description": "Button that loads the pasted playlist."
+  },
+  "loading_read": {
+    "message": "Reading playlist…",
+    "description": "Loading text while fetching the playlist."
+  },
+  "chip_quality": {
+    "message": "Quality",
+    "description": "Info chip label: quality selector."
+  },
+  "chip_duration": {
+    "message": "Duration",
+    "description": "Info chip label: total duration."
+  },
+  "chip_segments": {
+    "message": "Segments",
+    "description": "Info chip label: segment count."
+  },
+  "tip_playpause": {
+    "message": "Play/Pause (Space)",
+    "description": "Tooltip of the play/pause button."
+  },
+  "tip_seek": {
+    "message": "Playback position (draggable)",
+    "description": "Tooltip of the seek slider."
+  },
+  "tip_mute": {
+    "message": "Mute",
+    "description": "Tooltip of the mute button."
+  },
+  "tip_volume": {
+    "message": "Volume (↑/↓)",
+    "description": "Tooltip of the volume slider."
+  },
+  "tip_fullscreen": {
+    "message": "Fullscreen",
+    "description": "Tooltip of the fullscreen button."
+  },
+  "preview_err_note": {
+    "message": "Preview failed. Downloads use a separate channel — try downloading; if that also fails, the reason will show in the error area below.",
+    "description": "Note shown when in-page preview fails."
+  },
+  "tl_hint": {
+    "message": "Drag the sliders to pick a download range",
+    "description": "Timeline hint when nothing is selected."
+  },
+  "legend_played": {
+    "message": "Played",
+    "description": "Timeline legend: playback progress color."
+  },
+  "legend_ranges": {
+    "message": "Each range gets its own color (multiple allowed)",
+    "description": "Timeline legend: per-range colors."
+  },
+  "btn_set_start": {
+    "message": "⏮ Set start here",
+    "description": "Button: set range start to current playback time."
+  },
+  "btn_set_end": {
+    "message": "Set end here ⏭",
+    "description": "Button: set range end to current playback time."
+  },
+  "btn_add_range": {
+    "message": "＋ Add range",
+    "description": "Button: add another time range."
+  },
+  "btn_preview": {
+    "message": "▶ Preview selection",
+    "description": "Button: preview the selected ranges."
+  },
+  "btn_all": {
+    "message": "Reset to full length",
+    "description": "Button: reset selection to the full video."
+  },
+  "ph_filename": {
+    "message": "File name",
+    "description": "Placeholder of the save filename input."
+  },
+  "btn_download": {
+    "message": "⬇ Download",
+    "description": "Main download button."
+  },
+  "lbl_multi": {
+    "message": "With multiple ranges",
+    "description": "Option group label: output mode for multiple ranges."
+  },
+  "opt_split": {
+    "message": "Save per range (one file each)",
+    "description": "Option: save each range as its own file."
+  },
+  "opt_merge": {
+    "message": "Merge into one video",
+    "description": "Option: merge all ranges into one file."
+  },
+  "lbl_save_to": {
+    "message": "Save to",
+    "description": "Option group label: save location."
+  },
+  "opt_dl_dir": {
+    "message": "Downloads folder",
+    "description": "Option: save to the downloads folder."
+  },
+  "opt_ask": {
+    "message": "Ask each time…",
+    "description": "Option: pick the location each time."
+  },
+  "ph_subfolder": {
+    "message": "Subfolder (optional)",
+    "description": "Placeholder of the subfolder input."
+  },
+  "ask_note": {
+    "message": "If the system dialog doesn't appear: Firefox Settings → General → Files and Applications → check \"Always ask you where to save files\", and a classic path picker will open each time.",
+    "description": "Note under the ask-each-time option."
+  },
+  "lbl_advanced": {
+    "message": "Advanced",
+    "description": "Label of the advanced options row."
+  },
+  "adv_toggle_closed": {
+    "message": "▸ Advanced options",
+    "description": "Advanced options toggle, collapsed state."
+  },
+  "adv_partial": {
+    "message": "Allow partial completion: skip segments after retries are exhausted (off by default)",
+    "description": "Advanced option: allow finishing with missing segments."
+  },
+  "adv_cookie": {
+    "message": "On 403, retry once with site cookies (passes Cloudflare checks; on by default)",
+    "description": "Advanced option: cookie retry on 403."
+  },
+  "adv_retries": {
+    "message": "Retries",
+    "description": "Advanced option label: retry count."
+  },
+  "adv_connect": {
+    "message": "Connect timeout",
+    "description": "Advanced option label: connect timeout."
+  },
+  "adv_idle": {
+    "message": "Idle timeout",
+    "description": "Advanced option label: idle (read) timeout."
+  },
+  "unit_sec": {
+    "message": "s",
+    "description": "Unit: seconds, used in the advanced options line."
+  },
+  "phase_preparing": {
+    "message": "Preparing…",
+    "description": "Initial phase label."
+  },
+  "dl_pause": {
+    "message": "⏸ Pause",
+    "description": "Download control: pause."
+  },
+  "dl_stop": {
+    "message": "⏹ Stop",
+    "description": "Download control: stop."
+  },
+  "result_ok": {
+    "message": "✓ Download complete",
+    "description": "Result panel heading on success."
+  },
+  "btn_finder": {
+    "message": "📂 Show in Finder",
+    "description": "Result action: reveal the file in Finder."
+  },
+  "btn_downloads_list": {
+    "message": "Open downloads list",
+    "description": "Result action: open the browser downloads list."
+  },
+  "btn_retry_assemble": {
+    "message": "↻ Retry assembly (segments cached, no re-download)",
+    "description": "Button: retry merging cached segments."
+  },
+  "btn_copy_diag": {
+    "message": "📋 Copy diagnostics (URLs redacted)",
+    "description": "Button: copy sanitized diagnostic info."
+  },
+  "hint_line": {
+    "message": "Drag sliders to select ranges (multiple allowed) · Space play/pause · ←/→ ±10s · ↑/↓ volume · Cuts align to segments",
+    "description": "Keyboard/hint line at the bottom of the page."
+  },
+
+  "popup_cur_initial": {
+    "message": "Videos detected on this page",
+    "description": "Popup heading before the tab title is known."
+  },
+  "popup_cur": {
+    "message": "Videos detected on this page ($1)",
+    "description": "Popup heading with the tab title. $1 = truncated tab title."
+  },
+  "popup_recent": {
+    "message": "Recently detected",
+    "description": "Popup heading: recent detections."
+  },
+  "opt_show_button": {
+    "message": "Show a download button on the player when a video is detected",
+    "description": "Popup setting: in-page download button."
+  },
+  "opt_threads": {
+    "message": "Threads",
+    "description": "Popup setting label: download thread count."
+  },
+  "popup_tip": {
+    "message": "Tip: once a video plays, a \"Download with M3U8 segments\" button appears in the player's top-right corner; you can also click this icon to open the list.",
+    "description": "Popup tip line."
+  },
+  "popup_empty": {
+    "message": "No m3u8 detected on this page yet (try playing a video)",
+    "description": "Popup empty state for the current tab."
+  },
+  "popup_multi": {
+    "message": "Multi-quality · $1 levels",
+    "description": "Kind chip for a master playlist. $1 = level count."
+  },
+  "popup_single": {
+    "message": "Single-quality direct link",
+    "description": "Kind chip for a single media playlist."
+  },
+  "popup_unknown": {
+    "message": "Unrecognized",
+    "description": "Kind chip fallback."
+  },
+  "popup_no_title": {
+    "message": "(untitled)",
+    "description": "Fallback title when a page has no title."
+  },
+
+  "btn_inpage": {
+    "message": "⬇ Download with M3U8 segments",
+    "description": "In-page floating button label."
+  },
+  "btn_inpage_title": {
+    "message": "Open Segment Downloader",
+    "description": "In-page floating button tooltip."
   }
 }

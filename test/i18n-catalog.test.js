@@ -70,3 +70,18 @@ test('manifest 声明的 default_locale 目录存在', () => {
   assert.ok(dl, '有 _locales 时 default_locale 必填');
   assert.ok(fs.existsSync(path.join(ROOT, '_locales', dl, 'messages.json')), 'default_locale 目录缺 messages.json');
 });
+
+test('HTML data-i18n* 标注的键在目录中存在(标注漏配即报)', () => {
+  const pages = ['m3u8.html', 'popup.html'];
+  const cat = load('en-US');
+  const missing = [];
+  for (const p of pages) {
+    const html = fs.readFileSync(path.join(ROOT, p), 'utf8');
+    const attrs = html.match(/data-i18n(?:-title|-placeholder)?="([^"]+)"/g) || [];
+    for (const a of attrs) {
+      const key = a.replace(/^data-i18n(?:-title|-placeholder)?="/, '').replace(/"$/, '');
+      if (!cat[key]) missing.push(p + ' → ' + key);
+    }
+  }
+  assert.deepEqual(missing, [], 'HTML 标注键未配目录: ' + missing.join(', '));
+});
