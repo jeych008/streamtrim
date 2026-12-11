@@ -417,9 +417,9 @@ function showError(msg) {
   if (msg && typeof msg === 'object') {
     lastError = msg;
     const parts = [];
-    if (msg.stage) parts.push('阶段 ' + msg.stage);
-    if (msg.segIndex != null && msg.segIndex >= 0) parts.push('分片 #' + (msg.segIndex + 1));
-    if (msg.attempt) parts.push('尝试 ' + msg.attempt);
+    if (msg.stage) parts.push(STi18n.t('err_part_stage', msg.stage));
+    if (msg.segIndex != null && msg.segIndex >= 0) parts.push(STi18n.t('err_part_seg', msg.segIndex + 1));
+    if (msg.attempt) parts.push(STi18n.t('err_part_attempt', msg.attempt));
     if (msg.status) parts.push('HTTP ' + msg.status);
     if (msg.kind && msg.kind !== msg.stage) parts.push(msg.kind);
     el.textContent = msg.message + (parts.length ? '\n[' + parts.join(' · ') + ']' : '');
@@ -449,7 +449,7 @@ function tagErr(e, stage, extra) {
 
 function fail(prefix, e) {
   const err = (e && typeof e === 'object') ? e : { message: String(e) };
-  err.message = prefix + '：' + (err.message || String(e));
+  err.message = prefix + STi18n.SEP.colon + (err.message || String(e));
   showError(err);
 }
 
@@ -501,15 +501,15 @@ function setPhase(name, done, total, bytes) {
 }
 
 function setDone(files, chosen, note, sub) {
-  $('phase').textContent = '完成';
+  $('phase').textContent = STi18n.t('phase_done');
   $('bar-fill').style.width = '100%';
   $('result').classList.add('show');
-  $('result-name').textContent = files.length === 1 ? files[0] : `${files.length} 个文件`;
+  $('result-name').textContent = files.length === 1 ? files[0] : STi18n.num('n_files', files.length);
   $('result-note').textContent =
-    (files.length > 1 ? files.join('、') + ' · ' : '') +
-    `命中 ${chosen.length}/${mediaSegs.length} 分片` +
-    (sub ? `，已存入「${sub}」` : '') +
-    (note ? `，${note}` : '');
+    (files.length > 1 ? files.join(STi18n.SEP.list) + ' · ' : '') +
+    STi18n.t('seg_hit', chosen.length, mediaSegs.length) +
+    (sub ? STi18n.t('saved_to_sub', sub) : '') +
+    (note ? STi18n.t('note_lead', note) : '');
 }
 
 // ---------- 时间轴(多区间) ----------
@@ -557,9 +557,9 @@ function updateRangeLabel() {
   const total = ranges.reduce((a, r) => a + (r.e - r.s), 0);
   $('tl-selected').textContent = ranges.length <= 1
     ? (ranges[0]
-      ? `${fmtHMS(ranges[0].s)} → ${fmtHMS(ranges[0].e)}（${(ranges[0].e - ranges[0].s).toFixed(1)} 秒）`
-      : '拖动滑块选择下载时段')
-    : `${ranges.length} 个区间 · 共 ${total.toFixed(1)} 秒`;
+      ? STi18n.t('range_label_one', fmtHMS(ranges[0].s), fmtHMS(ranges[0].e), (ranges[0].e - ranges[0].s).toFixed(1))
+      : STi18n.t('tl_hint'))
+    : STi18n.t('ranges_label', ranges.length, total.toFixed(1));
   $('tl-total-end').textContent = fmtHMS(totalDur);
 }
 
@@ -581,7 +581,7 @@ function renderTimeline() {
       const h = document.createElement('div');
       h.className = 'tl-handle' + (i === activeRange ? ' active' : '');
       h.dataset.r = i; h.dataset.w = which;
-      h.title = `区间#${i + 1} ${which === 's' ? '起点' : '终点'}`;
+      h.title = STi18n.t('handle_title', i + 1, which === 's' ? STi18n.t('word_start') : STi18n.t('word_end'));
       h.style.left = `calc(${(which === 's' ? r.s : r.e) / d * 100}% - 4.5px)`;
       h.style.background = `linear-gradient(180deg, ${c2}, ${c1})`;
       track.appendChild(h);
@@ -670,8 +670,8 @@ function renderRangeList() {
       `<span class="arrow">→</span>` +
       `<input class="rt" data-i="${i}" data-w="e" value="${fmtCompact(r.e)}">` +
       `<span class="dur">${(r.e - r.s).toFixed(1)}s</span>` +
-      `<button class="rp" data-i="${i}" title="预览此段">▶</button>` +
-      `<button class="rx" data-i="${i}" title="删除此段">✕</button>`;
+      `<button class="rp" data-i="${i}" title="${STi18n.t('preview_this')}">▶</button>` +
+      `<button class="rx" data-i="${i}" title="${STi18n.t('delete_this')}">✕</button>`;
     row.addEventListener('click', (ev) => {
       if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'BUTTON') return;
       activeRange = i;
@@ -684,7 +684,7 @@ function renderRangeList() {
       const i = parseInt(inp.dataset.i, 10);
       const t = parseTimeStr(inp.value);
       if (t == null) {
-        showToast('时间格式: 90 / 1:30 / 0:01:30.5');
+        showToast(STi18n.t('toast_time_format'));
         renderRangeList();
         return;
       }
@@ -811,13 +811,13 @@ async function loadAll() {
     let depth = 0;
     while (isMaster(text)) {
       const vs = parseMaster(text, base);
-      if (!vs.length) throw new Error('母播放列表里没有画质');
+      if (!vs.length) throw new Error(STi18n.t('err_no_variants'));
       variants = vs;
       const sel = pickVariantIdx(vs);
       text = await fetchText(vs[sel].url);
       base = vs[sel].url;
       depth++;
-      if (depth > 3) throw new Error('播放列表嵌套过深');
+      if (depth > 3) throw new Error(STi18n.t('err_nested_too_deep'));
       await setupUI(text, base, sel);
       return;
     }
@@ -825,17 +825,17 @@ async function loadAll() {
   } catch (e) {
     $('loading').style.display = 'none';
     $('urlbox').style.display = 'flex';
-    fail('读取播放列表失败', tagErr(e, 'parse', {}));
+    fail(STi18n.t('err_load_playlist'), tagErr(e, 'parse', {}));
   }
 }
 
 async function setupUI(mediaText, base, masterSel) {
   mediaBase = base;
   const media = parseMedia(mediaText, mediaBase);
-  if (!media.segs.length) throw new Error('播放列表里没有分片');
+  if (!media.segs.length) throw new Error(STi18n.t('err_no_media_segments'));
   for (const s of media.segs) {
     if (s.key && s.key.METHOD && s.key.METHOD !== 'AES-128') {
-      throw new Error('加密方式 ' + s.key.METHOD + ' 暂不支持（仅支持 AES-128）');
+      throw new Error(STi18n.t('err_enc_method', s.key.METHOD));
     }
   }
   mediaSegs = media.segs;
@@ -846,13 +846,13 @@ async function setupUI(mediaText, base, masterSel) {
   $('loading').style.display = 'none';
   $('main').style.display = 'block';
   $('total-dur').textContent = fmtHMS(totalDur);
-  $('seg-count').textContent = mediaSegs.length + ' 段';
+  $('seg-count').textContent = STi18n.t('n_segments', mediaSegs.length);
   const hasAES = media.segs.some((s) => s.key);
   const enc = $('enc-badge');
   enc.style.display = hasAES ? '' : 'none';
-  enc.textContent = hasAES ? '🔒 AES-128 加密流' : '';
+  enc.textContent = hasAES ? STi18n.t('enc_stream_badge') : '';
   if (!media.endlist) {
-    $('hint').textContent = '注意：该流无结束标记（直播流），截取可能不完整。';
+    $('hint').textContent = STi18n.t('hint_live');
   }
   if (!$('filename').value) $('filename').value = defaultFilename();
   renderTimeline();
@@ -867,14 +867,14 @@ async function setupUI(mediaText, base, masterSel) {
       const opt = document.createElement('option');
       opt.value = String(i);
       opt.textContent = `${a.RESOLUTION || '?'} · ${((parseInt(a.BANDWIDTH || '0', 10) || 0) / 1000000).toFixed(1)}Mbps` +
-        (i === masterSel ? '（默认）' : '');
+        (i === masterSel ? STi18n.t('default_quality') : '');
       q.appendChild(opt);
     });
     if (masterSel >= 0) q.value = String(masterSel);
     q.onchange = switchVariant;
   } else {
     const opt = document.createElement('option');
-    opt.textContent = '单画质';
+    opt.textContent = STi18n.t('single_quality');
     q.appendChild(opt);
     q.disabled = true;
   }
@@ -890,7 +890,7 @@ async function switchVariant() {
     const text = await fetchText(variants[idx].url);
     mediaBase = variants[idx].url;
     const media = parseMedia(text, mediaBase);
-    if (!media.segs.length) throw new Error('该画质没有分片');
+    if (!media.segs.length) throw new Error(STi18n.t('err_variant_no_segments'));
     mediaSegs = media.segs;
     totalDur = media.segs.reduce((a, s) => a + s.dur, 0);
     for (const r of ranges) {
@@ -899,7 +899,7 @@ async function switchVariant() {
       if (r.e - r.s < 0.5) { r.s = 0; r.e = totalDur; }
     }
     $('total-dur').textContent = fmtHMS(totalDur);
-    $('seg-count').textContent = mediaSegs.length + ' 段';
+    $('seg-count').textContent = STi18n.t('n_segments', mediaSegs.length);
     renderTimeline();
     syncTimeUI();
     if (hls && hls.levels) {
@@ -910,7 +910,7 @@ async function switchVariant() {
       if (lv >= 0) hls.currentLevel = lv;
     }
   } catch (e) {
-    fail('切换画质失败', tagErr(e, 'parse', {}));
+    fail(STi18n.t('err_switch_quality'), tagErr(e, 'parse', {}));
   }
 }
 
@@ -1015,9 +1015,9 @@ function renderPreviewErr() {
   const det = $('preview-err-detail');
   if (det) {
     det.textContent = previewLastError
-      ? '原因: ' + previewLastError.details +
+      ? STi18n.t('reason_line', previewLastError.details +
         (previewLastError.status ? ' · HTTP ' + previewLastError.status : '') +
-        (previewLastError.url ? ' · ' + hostOf(previewLastError.url) : '')
+        (previewLastError.url ? ' · ' + hostOf(previewLastError.url) : ''))
       : '';
   }
   $('preview-err').style.display = 'block';
@@ -1070,7 +1070,7 @@ function loadScriptOnce(src) {
     const s = document.createElement('script');
     s.src = src;
     s.onload = resolve;
-    s.onerror = () => reject(new Error('脚本加载失败: ' + src));
+    s.onerror = () => reject(new Error(STi18n.t('err_script_load', src)));
     document.head.appendChild(s);
   });
 }
@@ -1079,7 +1079,7 @@ async function getFfmpegWasm() {
   if (ffmpegWasmInst) return ffmpegWasmInst;
   if (wasmLoadTries >= 2) throw new Error(wasmLoadError);
   wasmLoadTries++;
-  setPhase('加载 ffmpeg.wasm 引擎(首次约 32MB)…');
+  setPhase(STi18n.t('phase_load_wasm'));
   try {
     if (!ffmpegScriptLoaded) {
       await loadScriptOnce(browser.runtime.getURL('ffmpeg/ffmpeg.js'));
@@ -1087,7 +1087,7 @@ async function getFfmpegWasm() {
     }
     const ns = window.FFmpegWASM;
     const FFClass = ns ? (ns.FFmpeg || ns) : null;
-    if (!FFClass) throw new Error('ffmpeg.js 全局未就绪');
+    if (!FFClass) throw new Error(STi18n.t('err_ffmpeg_global'));
     const inst = new FFClass();
     // 关键: 不传 classWorkerURL。传了会让 wrapper 以 module 类型创建 worker,
     // 与内置的 UMD worker/core 不匹配(实测报 "failed to import ffmpeg-core.js",
@@ -1100,7 +1100,7 @@ async function getFfmpegWasm() {
     ffmpegWasmInst = inst;
     return inst;
   } catch (e) {
-    wasmLoadError = 'ffmpeg.wasm 引擎加载失败: ' + (e && e.message ? e.message : String(e));
+    wasmLoadError = STi18n.t('err_wasm_load', (e && e.message ? e.message : String(e)));
     throw new Error(wasmLoadError);
   }
 }
@@ -1119,7 +1119,7 @@ async function wasmTsToMp4(buffers, initBuf, isFMP4) {
   }
   const out = await ff.readFile('out.mp4');
   try { await ff.deleteFile('out.mp4'); } catch (e) {}
-  if (!out || !out.length) throw new Error('ffmpeg.wasm 输出为空');
+  if (!out || !out.length) throw new Error(STi18n.t('err_wasm_empty'));
   return new Uint8Array(out);
 }
 
@@ -1147,7 +1147,7 @@ async function wasmConcatMerge(opts) {
     await ff.exec(['-f', 'concat', '-safe', '0', '-i', 'list.txt',
                    '-c', 'copy', '-movflags', '+faststart', 'out.mp4']);
     const out = await ff.readFile('out.mp4');
-    if (!out || !out.length) throw new Error('ffmpeg.wasm 合并输出为空');
+    if (!out || !out.length) throw new Error(STi18n.t('err_wasm_merge_empty'));
     return { blob: new Blob([new Uint8Array(out)], { type: 'video/mp4' }), ext: 'mp4' };
   } finally {
     for (const n of rawNames.concat(normNames, ['list.txt', 'out.mp4'])) {
@@ -1163,21 +1163,21 @@ async function assembleBlob(buffers, initBuf, isFMP4, needsNormalize) {
   if (isFMP4 && !needsNormalize) {
     return {
       blob: new Blob(initBuf ? [initBuf].concat(buffers) : buffers, { type: 'video/mp4' }),
-      ext: 'mp4', warn: null, engine: 'fMP4 直拼'
+      ext: 'mp4', warn: null, engine: STi18n.t('engine_fmp4')
     };
   }
   if (!isFMP4 && !needsNormalize) {
     // 一级: mux.js 秒级转封装(从零开始的连续 TS)
     const mp4 = await transmuxToMp4(buffers);
-    if (mp4) return { blob: new Blob([mp4], { type: 'video/mp4' }), ext: 'mp4', warn: null, engine: 'mux.js 转封装' };
+    if (mp4) return { blob: new Blob([mp4], { type: 'video/mp4' }), ext: 'mp4', warn: null, engine: STi18n.t('engine_mux') };
   }
   // 二级: ffmpeg.wasm 无损重包装 + 时间戳归一化(-c copy, 编解码无关, 扩展内置)
   let wasmErr = null;
   try {
-    setPhase('ffmpeg.wasm 重包装并归一化时间戳…');
+    setPhase(STi18n.t('phase_remux'));
     const w = await wasmTsToMp4(buffers, initBuf, isFMP4);
-    if (w && w.length) return { blob: new Blob([w], { type: 'video/mp4' }), ext: 'mp4', warn: null, engine: 'ffmpeg.wasm 归一化' };
-    wasmErr = '输出为空';
+    if (w && w.length) return { blob: new Blob([w], { type: 'video/mp4' }), ext: 'mp4', warn: null, engine: STi18n.t('engine_wasm') };
+    wasmErr = STi18n.t('err_wasm_empty');
   } catch (e) {
     wasmErr = e && e.message ? e.message : String(e);
   }
@@ -1186,14 +1186,14 @@ async function assembleBlob(buffers, initBuf, isFMP4, needsNormalize) {
     return {
       blob: new Blob(initBuf ? [initBuf].concat(buffers) : buffers, { type: 'video/mp4' }),
       ext: 'mp4',
-      warn: '时间戳未归一化：播放器显示的总时长可能偏大（视频内容本身完整）；ffmpeg.wasm: ' + wasmErr,
-      engine: 'fMP4 直拼(未归一化)'
+      warn: STi18n.t('warn_unnorm', wasmErr),
+      engine: STi18n.t('engine_fmp4_unnorm')
     };
   }
   return {
     blob: new Blob(buffers, { type: 'video/mp2t' }), ext: 'ts',
-    warn: 'TS→MP4 转换均失败，已保存 TS（VLC 可播）；ffmpeg.wasm: ' + wasmErr,
-    engine: 'TS 兜底'
+    warn: STi18n.t('warn_ts_saved', wasmErr),
+    engine: STi18n.t('engine_ts_fallback')
   };
 }
 
@@ -1253,14 +1253,14 @@ async function saveBlob(blob, proposedName, saveAs) {
         saveAs
       });
     } catch (e) {
-      throw Object.assign(new Error('保存失败: ' + (e && e.message ? e.message : String(e))), { kind: 'save' });
+      throw Object.assign(new Error(STi18n.t('err_save', (e && e.message ? e.message : String(e)))), { kind: 'save' });
     }
     lastDownloadId = id;
     const state = await waitForDownload(id, 600000);
     if (state === 'timeout') {
       // 写盘超时(超大文件/慢盘): 不立刻 revoke(会杀死仍在进行的写入), 延后再释放
       revoke(600000);
-      throw Object.assign(new Error('写盘超时(10 分钟未完成), 请查看浏览器下载列表'), { kind: 'save' });
+      throw Object.assign(new Error(STi18n.t('err_save_timeout')), { kind: 'save' });
     }
     if (state !== 'complete') {
       let reason = state;
@@ -1269,7 +1269,7 @@ async function saveBlob(blob, proposedName, saveAs) {
         if (items && items[0] && items[0].error) reason += '(' + items[0].error + ')';
       } catch (e) {}
       revoke(0);
-      throw Object.assign(new Error('写入未完成: ' + reason), { kind: 'save' });
+      throw Object.assign(new Error(STi18n.t('err_save_incomplete', reason)), { kind: 'save' });
     }
     // 真实落盘文件名(uniquify 后可能带 -1, 结果面板显示它, 消除"找不到文件"的困惑)
     let finalPath = proposedName;
@@ -1292,7 +1292,7 @@ function renderDlControls() {
   box.style.display = active ? '' : 'none';
   const pb = $('dl-pause');
   if (pb) {
-    pb.textContent = dlPaused ? '▶ 继续下载' : '⏸ 暂停';
+    pb.textContent = dlPaused ? STi18n.t('dl_resume') : STi18n.t('dl_pause');
     pb.style.display = (dlJob && dlJob.assembling) ? 'none' : '';  // 合成阶段不可暂停
   }
 }
@@ -1301,28 +1301,27 @@ function dlStopped() {
   dlJob = null;
   segCache.clear();          // 停止即清缓存(取消后无残留)
   $('progress-box').classList.remove('show');
-  showToast('已停止下载');
+  showToast(STi18n.t('toast_stopped'));
 }
 
 function pauseDownload() {
   if (!downloading || dlPaused || !dlJob) return;
-  if (dlJob.assembling) { showToast('正在合成, 暂不可暂停(可停止)'); return; }
+  if (dlJob.assembling) { showToast(STi18n.t('toast_merging_no_pause')); return; }
   dlPaused = true;
   if (dlCtrl) { try { dlCtrl.abort(); } catch (e) {} }
-  $('phase').textContent = '已暂停(已下分片已缓存)';
+  $('phase').textContent = STi18n.t('phase_paused');
   renderDlControls();
-  showToast('已暂停, 「继续」将从断点续传');
+  showToast(STi18n.t('toast_paused_resume'));
 }
 
 function resumeDownload() {
   if (!downloading || !dlPaused || !dlJob) return;
   dlPaused = false;
   dlCtrl = new AbortController();
-  setPhase('下载分片', dlJob.doneCount, dlJob.chosen.length, dlJob.bytes);
+  setPhase(STi18n.t('phase_downloading'), dlJob.doneCount, dlJob.chosen.length, dlJob.bytes);
   renderDlControls();
   runDownload();
 }
-
 function stopDownload() {
   if (!downloading) return;
   dlAbort = true;
@@ -1347,7 +1346,7 @@ function retryAssemble() {
 async function startDownload() {
   if (downloading || !mediaSegs.length) return;
   const valid = ranges.filter((r) => r.e - r.s >= 0.5);
-  if (!valid.length) { showError('请先选择至少一个 0.5 秒以上的区间'); return; }
+  if (!valid.length) { showError(STi18n.t('err_range_too_short')); return; }
   downloading = true;
   dlPaused = false;
   dlAbort = false;
@@ -1361,14 +1360,14 @@ async function startDownload() {
   dlWasPlaying = !video.paused;
   video.pause();
   if (hls) { try { hls.stopLoad(); } catch (e) {} }
-  if (dlWasPlaying) showToast('已暂停播放以释放连接');
+  if (dlWasPlaying) showToast(STi18n.t('toast_paused_preview'));
 
   // 构建任务(所选区间在任务期内固定; 已缓存的分片会在引擎里命中, 不重下)
   const chosen = selectUnion(mediaSegs, valid);
   if (!chosen.length) {
     downloading = false;
     $('dl-btn').disabled = false;
-    showError('所选时间范围内没有分片');
+    showError(STi18n.t('err_no_segments_in_range'));
     return;
   }
   resolveByteranges(chosen);
@@ -1397,7 +1396,7 @@ async function runDownload() {
   try {
     // 1. init 分片 (fMP4; 续传/重试时已完成则跳过)
     if (!job.initDone && job.chosen[0].map && job.chosen[0].map.URI) {
-      setPhase('下载 init 分片', 0, 0);
+      setPhase(STi18n.t('phase_init_seg'), 0, 0);
       const initUrl = absUrl(job.chosen[0].map.URI, mediaBase);
       try {
         job.initBuf = await fetchBuf(initUrl, byterangeHeader(job.chosen[0].map.BYTERANGE, 0), { signal: dlCtrl.signal });
@@ -1409,7 +1408,7 @@ async function runDownload() {
     }
 
     // 2. 并发下载并解密(P0 #4: 缓存命中跳过 → 暂停后继续不重下)
-    setPhase('下载分片', job.doneCount, job.chosen.length, job.bytes);
+    setPhase(STi18n.t('phase_downloading'), job.doneCount, job.chosen.length, job.bytes);
     const worker = async () => {
       while (true) {
         if (dlPaused || dlAbort) return;             // 用户操作 → 静默退出
@@ -1456,7 +1455,7 @@ async function runDownload() {
           job.results[i] = buf;
           job.doneCount++;
           job.bytes += buf.length;
-          setPhase('下载分片', job.doneCount, job.chosen.length, job.bytes);
+          setPhase(STi18n.t('phase_downloading'), job.doneCount, job.chosen.length, job.bytes);
         } finally {
           job.inflight.delete(i);   // 任何退出路径都清在途标记(暂停后可被回扫找回)
         }
@@ -1475,17 +1474,17 @@ async function runDownload() {
     if (missingIdx.length && !job.partial) {
       const k0 = missingIdx[0];
       const sg0 = job.chosen[k0];
-      throw tagErr(new Error('分片缺失 ' + missingIdx.length + ' 个（首个 #' + (k0 + 1) + '，' +
-        fmtHMS(sg0.t0) + '–' + fmtHMS(sg0.t1) + '）'), 'download', { segIndex: k0, url: sg0.url });
+      throw tagErr(new Error(STi18n.t('err_segments_missing', missingIdx.length, k0 + 1,
+        fmtHMS(sg0.t0), fmtHMS(sg0.t1))), 'download', { segIndex: k0, url: sg0.url });
     }
     let missingNote = null;
     if (missingIdx.length) {
       const shown = missingIdx.slice(0, 5).map((k) => {
         const sg = job.chosen[k];
-        return '#' + (k + 1) + '（' + fmtHMS(sg.t0) + '–' + fmtHMS(sg.t1) + '）';
+        return STi18n.t('seg_miss_item', k + 1, fmtHMS(sg.t0), fmtHMS(sg.t1));
       });
-      missingNote = '缺片 ' + missingIdx.length + ' 个已跳过：' + shown.join('、') +
-        (missingIdx.length > 5 ? ' 等' : '');
+      missingNote = STi18n.t('seg_miss_note', missingIdx.length, shown.join(STi18n.SEP.list)) +
+        (missingIdx.length > 5 ? STi18n.t('seg_miss_more') : '');
     }
 
     // —— 以下为合成与保存(数据全部来自 job/缓存, 不访问网络) ——
@@ -1525,11 +1524,12 @@ async function runDownload() {
         targets.push({ name: `${baseName}_${String(ri + 1).padStart(2, '0')}`, idxs });
       });
     }
-    if (!targets.length) throw new Error('没有可保存的片段' + (missingNote ? '（' + missingNote + '）' : ''));
+    if (!targets.length) throw new Error(STi18n.t('err_nothing_to_save') +
+      (missingNote ? STi18n.t('err_nothing_to_save_note', missingNote) : ''));
 
     // 5. 多段合并: 各段独立成文件 + concat demuxer 归一化时间轴
     if (multiMode === 'merge' && rangeIdxs.length > 1) {
-      setPhase('多段合并(归一化时间戳)…');
+      setPhase(STi18n.t('phase_merging'));
       try {
         const merged = await wasmConcatMerge({
           isFMP4,
@@ -1538,13 +1538,12 @@ async function runDownload() {
         });
         const saved = await saveBlob(merged.blob, (sub || '') + baseName + '.' + merged.ext, saveAs);
         setDone([saved.finalName], chosen,
-          ['引擎: ffmpeg.wasm 归一化合并', missingNote].filter(Boolean).join('；'), sub);
+          [STi18n.t('engine_wasm_merge'), missingNote].filter(Boolean).join(STi18n.SEP.semi), sub);
         dlJob = null;
         segCache.clear();
         return;
       } catch (e) {
-        warning = '多段合并失败（' + (e && e.message ? e.message : String(e)) +
-          '），已回退逐段合成：总时长显示可能偏大（视频内容本身完整）';
+        warning = STi18n.t('warn_merge_fallback', (e && e.message ? e.message : String(e)));
       }
     }
 
@@ -1559,15 +1558,15 @@ async function runDownload() {
       const contiguous = tg.idxs.every((v, k) => k === 0 || v === tg.idxs[k - 1] + 1);
       const fromZero = chosen[tg.idxs[0]] && chosen[tg.idxs[0]].t0 < 0.01;
       const needsNormalize = !(contiguous && fromZero);
-      setPhase(`合成文件 ${ti + 1}/${targets.length}`, ti + 1, targets.length);
+      setPhase(STi18n.t('phase_assemble_file', ti + 1, targets.length), ti + 1, targets.length);
       const out = await assembleBlob(buffers, initBuf, isFMP4, needsNormalize);
       if (out.warn) warning = out.warn;
       if (out.engine) engines.add(out.engine);
       const saved = await saveBlob(out.blob, (sub || '') + tg.name + '.' + out.ext, saveAs);
       savedFiles.push(saved.finalName);
     }
-    const engineNote = engines.size ? '引擎: ' + Array.from(engines).join(' + ') : null;
-    setDone(savedFiles, chosen, [warning, engineNote, missingNote].filter(Boolean).join('；'), sub);
+    const engineNote = engines.size ? STi18n.t('engine_note', Array.from(engines).join(' + ')) : null;
+    setDone(savedFiles, chosen, [warning, engineNote, missingNote].filter(Boolean).join(STi18n.SEP.semi), sub);
     dlJob = null;
     segCache.clear();     // 任务完成, 缓存使命结束
   } catch (e) {
@@ -1575,8 +1574,8 @@ async function runDownload() {
     if (dlPaused) { renderDlControls(); return; }
     const err = (e && typeof e === 'object') ? e : { message: String(e) };
     if (!err.stage) err.stage = (err.kind === 'save') ? 'save' : (job.assembling ? 'merge' : 'download');
-    fail('下载失败', err);
-    $('phase').textContent = '失败';
+    fail(STi18n.t('err_download'), err);
+    $('phase').textContent = STi18n.t('phase_failed');
     // 分片已齐备时的失败(合成/保存阶段) → 提供「重试合成」(分片走缓存, 不重下)
     if (dlJob && dlJob.doneCount >= dlJob.chosen.length) {
       $('dl-retry').style.display = '';
@@ -1599,7 +1598,7 @@ async function runDownload() {
 
 $('load-btn').addEventListener('click', () => {
   const u = $('url-input').value.trim();
-  if (!/^https?:\/\//i.test(u)) { showError('请输入 http(s) 开头的 m3u8 地址'); return; }
+  if (!/^https?:\/\//i.test(u)) { showError(STi18n.t('err_url_invalid')); return; }
   m3u8Url = u;
   loadAll();
 });
@@ -1607,20 +1606,20 @@ $('load-btn').addEventListener('click', () => {
 $('btn-set-start').addEventListener('click', () => {
   setRangeBoundary(activeRange, 's', video.currentTime);
   renderTimeline();
-  showToast('起点 → ' + fmtHMS(ranges[activeRange].s));
+  showToast(STi18n.t('toast_set_start', fmtHMS(ranges[activeRange].s)));
 });
 $('btn-set-end').addEventListener('click', () => {
   setRangeBoundary(activeRange, 'e', video.currentTime);
   renderTimeline();
-  showToast('终点 → ' + fmtHMS(ranges[activeRange].e));
+  showToast(STi18n.t('toast_set_end', fmtHMS(ranges[activeRange].e)));
 });
 $('btn-add-range').addEventListener('click', () => {
-  if (ranges.length >= 32) { showToast('最多 32 个区间'); return; }
+  if (ranges.length >= 32) { showToast(STi18n.t('toast_max_ranges')); return; }
   const t = Math.min(Math.max(0, video.currentTime || 0), Math.max(0, totalDur - 10));
   ranges.splice(activeRange + 1, 0, { s: t, e: Math.min(t + 10, totalDur) });
   activeRange = Math.min(activeRange + 1, ranges.length - 1);
   renderTimeline();
-  showToast('已添加区间 #' + (activeRange + 1));
+  showToast(STi18n.t('toast_added_range', activeRange + 1));
 });
 $('btn-preview').addEventListener('click', () => previewRange(activeRange));
 $('btn-all').addEventListener('click', () => {
@@ -1650,7 +1649,7 @@ $('diag-btn').addEventListener('click', async () => {
     try { ok = document.execCommand('copy'); } catch (e) {}
     ta.remove();
   }
-  showToast(ok ? '诊断信息已复制(URL 已脱敏)' : '复制失败, 请手动截图错误区');
+  showToast(ok ? STi18n.t('toast_diag_copied') : STi18n.t('toast_copy_failed'));
 });
 
 $('btn-finder').addEventListener('click', async () => {
@@ -1675,7 +1674,7 @@ $('adv-btn').addEventListener('click', () => {
   const box = $('adv-box');
   const open = box.style.display !== 'none';
   box.style.display = open ? 'none' : '';
-  $('adv-btn').textContent = open ? '▸ 高级选项' : '▾ 高级选项';
+  $('adv-btn').textContent = open ? STi18n.t('adv_toggle_closed') : STi18n.t('adv_toggle_open');
 });
 for (const id of ['adv-partial', 'adv-cookie', 'adv-retries', 'adv-connect', 'adv-idle']) {
   $(id).addEventListener('change', savePrefsNow);
@@ -1691,24 +1690,24 @@ document.addEventListener('keydown', (e) => {
   switch (e.key) {
     case ' ':
       togglePlay();
-      showToast(video.paused ? '⏸ 暂停' : '▶ 播放');
+      showToast(video.paused ? STi18n.t('dl_pause') : STi18n.t('toast_playing'));
       break;
     case 'ArrowLeft':
       seekPreview((video.currentTime || 0) - 10);
-      showToast('⏪ 后退 10 秒');
+      showToast(STi18n.t('toast_back10'));
       break;
     case 'ArrowRight':
       seekPreview((video.currentTime || 0) + 10);
-      showToast('⏩ 快进 10 秒');
+      showToast(STi18n.t('toast_fwd10'));
       break;
     case 'ArrowUp':
       video.muted = false;
       video.volume = Math.min(1, Math.round((video.volume + 0.1) * 10) / 10);
-      showToast('🔊 音量 ' + Math.round(video.volume * 100) + '%');
+      showToast(STi18n.t('toast_vol', Math.round(video.volume * 100)));
       break;
     case 'ArrowDown':
       video.volume = Math.max(0, Math.round((video.volume - 0.1) * 10) / 10);
-      showToast('🔉 音量 ' + Math.round(video.volume * 100) * 1 + '%');
+      showToast(STi18n.t('toast_vol_low', Math.round(video.volume * 100)));
       break;
     default:
       handled = false;
@@ -1735,8 +1734,8 @@ function showToast(text) {
 
 if (m3u8Url) {
   $('src').innerHTML = pageTitle
-    ? `来自页面：${escapeHtml(pageTitle)}`
-    : `来源：${escapeHtml(m3u8Url)}`;
+    ? escapeHtml(STi18n.t('src_from_page', pageTitle))
+    : escapeHtml(STi18n.t('src_from_url', m3u8Url));
   loadAll();
 } else {
   $('urlbox').style.display = 'flex';

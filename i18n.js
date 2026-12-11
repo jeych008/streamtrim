@@ -39,7 +39,8 @@
   const SEP = {
     list: isZh ? '、' : ', ',   // 列表内并列(文件名/区间列表)
     semi: isZh ? '；' : '; ',   // 句间并列(结果面板注记)
-    comma: isZh ? '，' : ', '   // 前置插入(「,已存入…」)
+    comma: isZh ? '，' : ', ',  // 前置插入(「,已存入…」)
+    colon: isZh ? '：' : ': '   // fail() 前缀连接
   };
 
   // 静态 DOM 文案: data-i18n → textContent / data-i18n-title → title / data-i18n-placeholder → placeholder
