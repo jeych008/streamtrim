@@ -3,6 +3,9 @@
 const DEFAULTS = { autoOpen: true, threads: 6 };
 
 async function init() {
+  // 静态文案按 UI 语言渲染
+  if (window.STi18n) STi18n.applyDom();
+
   // 设置
   const stored = await browser.storage.local.get('settings');
   const settings = Object.assign({}, DEFAULTS, stored.settings || {});
@@ -33,7 +36,7 @@ async function init() {
   const curTitle = document.getElementById('cur-title');
   if (tabId >= 0 && tabs[0].title) {
     const short = tabs[0].title.length > 18 ? tabs[0].title.slice(0, 18) + '…' : tabs[0].title;
-    curTitle.textContent = `本页（${short}）侦测到的视频`;
+    curTitle.textContent = STi18n.t('popup_cur', short);
   }
 }
 
@@ -48,7 +51,10 @@ function renderList(id, items, cur) {
   box.innerHTML = '';
   if (!items.length) {
     if (cur) {
-      box.innerHTML = '<div class="empty">本页还没侦测到 m3u8（播放一下视频试试）</div>';
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = STi18n.t('popup_empty');
+      box.appendChild(empty);
     }
     return;
   }
@@ -58,11 +64,12 @@ function renderList(id, items, cur) {
     let u;
     try { u = decodeURIComponent(it.url); } catch (e) { u = it.url; }
     const kindChip = it.kind === 'master'
-      ? `多画质 · ${it.vcount || '?'} 档`
-      : (it.kind === 'media' ? '单画质直链' : '未识别');
+      ? STi18n.t('popup_multi', it.vcount || '?')
+      : (it.kind === 'media' ? STi18n.t('popup_single') : STi18n.t('popup_unknown'));
+    const noTitle = STi18n.t('popup_no_title');
     b.innerHTML =
       `<span class="tm">${fmtTime(it.time)}</span>` +
-      `<div class="t">${escapeHtml(it.title || '(无标题)')} <span class="kchip">${escapeHtml(kindChip)}</span></div>` +
+      `<div class="t">${escapeHtml(it.title || noTitle)} <span class="kchip">${escapeHtml(kindChip)}</span></div>` +
       `<div class="u">${escapeHtml(u)}</div>`;
     b.addEventListener('click', () => {
       browser.runtime.sendMessage({ type: 'openDownloader', item: it });

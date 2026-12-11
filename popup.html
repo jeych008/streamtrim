@@ -66,20 +66,20 @@
 <body>
   <h1>
     <span class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7L8 5z" fill="#fff"/></svg></span>
-    分段下载器
+    <span data-i18n="app_name">分段下载器</span>
   </h1>
 
-  <h2 id="cur-title">本页侦测到的视频</h2>
+  <h2 id="cur-title" data-i18n="popup_cur_initial">本页侦测到的视频</h2>
   <div id="cur-list"></div>
 
-  <h2>最近侦测</h2>
+  <h2 data-i18n="popup_recent">最近侦测</h2>
   <div id="recent-list"></div>
 
   <div class="settings">
-    <label><input type="checkbox" id="autoOpen">侦测到视频后在播放器上显示下载按钮</label>
-    <span class="threads">线程 <input type="number" id="threads" min="1" max="16"></span>
+    <label><input type="checkbox" id="autoOpen"> <span data-i18n="opt_show_button">侦测到视频后在播放器上显示下载按钮</span></label>
+    <span class="threads"><span data-i18n="opt_threads">线程</span> <input type="number" id="threads" min="1" max="16"></span>
   </div>
-  <div class="tip">提示：视频开始播放后，播放器右上角会出现「用 M3U8 分段下载」按钮；也可点本图标从列表打开。</div>
+  <div class="tip" data-i18n="popup_tip">提示：视频开始播放后，播放器右上角会出现「用 M3U8 分段下载」按钮；也可点本图标从列表打开。</div>
 
 <script src="browser-polyfill.min.js"></script>
 <script src="i18n.js"></script>

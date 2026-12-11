@@ -6,5 +6,252 @@
   "extDesc": {
     "message": "侦测 HLS/M3U8 视频流；拖选时段、并发下载分片、标准 AES-128 解密、合并为 MP4。",
     "description": "附加组件管理器中的扩展描述。"
+  },
+
+  "app_name": {
+    "message": "分段下载器",
+    "description": "下载页标题与页头。"
+  },
+  "ph_url": {
+    "message": "粘贴 m3u8 地址…",
+    "description": "地址输入框占位符。"
+  },
+  "btn_load": {
+    "message": "加载",
+    "description": "加载粘贴的播放列表按钮。"
+  },
+  "loading_read": {
+    "message": "正在读取播放列表…",
+    "description": "拉取播放列表时的加载文案。"
+  },
+  "chip_quality": {
+    "message": "清晰度",
+    "description": "信息条: 画质选择。"
+  },
+  "chip_duration": {
+    "message": "时长",
+    "description": "信息条: 总时长。"
+  },
+  "chip_segments": {
+    "message": "分片",
+    "description": "信息条: 分片数。"
+  },
+  "tip_playpause": {
+    "message": "播放/暂停(空格)",
+    "description": "播放/暂停按钮提示。"
+  },
+  "tip_seek": {
+    "message": "播放进度(可拖动)",
+    "description": "进度条滑块提示。"
+  },
+  "tip_mute": {
+    "message": "静音",
+    "description": "静音按钮提示。"
+  },
+  "tip_volume": {
+    "message": "音量(↑/↓)",
+    "description": "音量滑块提示。"
+  },
+  "tip_fullscreen": {
+    "message": "全屏",
+    "description": "全屏按钮提示。"
+  },
+  "preview_err_note": {
+    "message": "预览加载失败。下载走独立通道，可先试下载；若下载也失败，失败原因会显示在下方错误区。",
+    "description": "页内预览失败时的提示。"
+  },
+  "tl_hint": {
+    "message": "拖动滑块选择下载时段",
+    "description": "时间轴未选择时的提示。"
+  },
+  "legend_played": {
+    "message": "播放进度",
+    "description": "时间轴图例: 播放进度色。"
+  },
+  "legend_ranges": {
+    "message": "各区间独立配色(可多段)",
+    "description": "时间轴图例: 区间配色。"
+  },
+  "btn_set_start": {
+    "message": "⏮ 当前设为起点",
+    "description": "按钮: 以当前播放位置为区间起点。"
+  },
+  "btn_set_end": {
+    "message": "当前设为终点 ⏭",
+    "description": "按钮: 以当前播放位置为区间终点。"
+  },
+  "btn_add_range": {
+    "message": "＋ 添加区间",
+    "description": "按钮: 新增一个时间区间。"
+  },
+  "btn_preview": {
+    "message": "▶ 预览选中段",
+    "description": "按钮: 预览选中区间。"
+  },
+  "btn_all": {
+    "message": "重置为全选",
+    "description": "按钮: 重置为整个视频。"
+  },
+  "ph_filename": {
+    "message": "保存文件名",
+    "description": "保存文件名输入框占位符。"
+  },
+  "btn_download": {
+    "message": "⬇ 下 载",
+    "description": "主下载按钮。"
+  },
+  "lbl_multi": {
+    "message": "多段时",
+    "description": "选项组: 多区间的输出方式。"
+  },
+  "opt_split": {
+    "message": "分段保存(每段一个文件)",
+    "description": "选项: 每个区间存一个文件。"
+  },
+  "opt_merge": {
+    "message": "合并为一个视频",
+    "description": "选项: 所有区间合并为一个文件。"
+  },
+  "lbl_save_to": {
+    "message": "保存到",
+    "description": "选项组: 保存位置。"
+  },
+  "opt_dl_dir": {
+    "message": "下载文件夹",
+    "description": "选项: 存到下载文件夹。"
+  },
+  "opt_ask": {
+    "message": "每次选择…",
+    "description": "选项: 每次手动选择位置。"
+  },
+  "ph_subfolder": {
+    "message": "子文件夹(可空)",
+    "description": "子文件夹输入框占位符。"
+  },
+  "ask_note": {
+    "message": "若未弹出系统对话框：Firefox 设置 → 常规 → 文件和应用 → 勾选「总是询问保存位置」后即可每次弹传统路径选择框",
+    "description": "每次选择位置的补充说明。"
+  },
+  "lbl_advanced": {
+    "message": "高级",
+    "description": "高级选项行标签。"
+  },
+  "adv_toggle_closed": {
+    "message": "▸ 高级选项",
+    "description": "高级选项折叠态。"
+  },
+  "adv_partial": {
+    "message": "允许缺片完成：分片重试耗尽后跳过继续（默认关）",
+    "description": "高级选项: 允许缺片完成。"
+  },
+  "adv_cookie": {
+    "message": "403 时带站点 Cookie 重试一次（过 Cloudflare 盾，默认开）",
+    "description": "高级选项: 403 时带 Cookie 重试。"
+  },
+  "adv_retries": {
+    "message": "重试次数",
+    "description": "高级选项: 重试次数。"
+  },
+  "adv_connect": {
+    "message": "连接超时",
+    "description": "高级选项: 连接超时。"
+  },
+  "adv_idle": {
+    "message": "空闲超时",
+    "description": "高级选项: 读取空闲超时。"
+  },
+  "unit_sec": {
+    "message": "秒",
+    "description": "单位: 秒, 用于高级选项行。"
+  },
+  "phase_preparing": {
+    "message": "准备中",
+    "description": "初始阶段标签。"
+  },
+  "dl_pause": {
+    "message": "⏸ 暂停",
+    "description": "下载控制: 暂停。"
+  },
+  "dl_stop": {
+    "message": "⏹ 停止",
+    "description": "下载控制: 停止。"
+  },
+  "result_ok": {
+    "message": "✓ 下载完成",
+    "description": "成功结果面板标题。"
+  },
+  "btn_finder": {
+    "message": "📂 在 Finder 中显示",
+    "description": "结果操作: 在 Finder 中定位文件。"
+  },
+  "btn_downloads_list": {
+    "message": "打开下载列表",
+    "description": "结果操作: 打开浏览器下载列表。"
+  },
+  "btn_retry_assemble": {
+    "message": "↻ 重试合成(分片已缓存, 不重下)",
+    "description": "按钮: 重试合并已缓存的分片。"
+  },
+  "btn_copy_diag": {
+    "message": "📋 复制诊断信息(URL 已脱敏)",
+    "description": "按钮: 复制脱敏诊断信息。"
+  },
+  "hint_line": {
+    "message": "拖动滑块选择时段(可多段) · 空格 播放/暂停 · ←/→ ±10秒 · ↑/↓ 音量 · 截取按分片对齐",
+    "description": "页面底部快捷键提示行。"
+  },
+
+  "popup_cur_initial": {
+    "message": "本页侦测到的视频",
+    "description": "弹窗在标签页标题未知前的标题。"
+  },
+  "popup_cur": {
+    "message": "本页（$1）侦测到的视频",
+    "description": "弹窗标题, $1=截断的标签页标题。"
+  },
+  "popup_recent": {
+    "message": "最近侦测",
+    "description": "弹窗: 最近侦测标题。"
+  },
+  "opt_show_button": {
+    "message": "侦测到视频后在播放器上显示下载按钮",
+    "description": "弹窗设置: 页内下载按钮。"
+  },
+  "opt_threads": {
+    "message": "线程",
+    "description": "弹窗设置: 下载线程数。"
+  },
+  "popup_tip": {
+    "message": "提示：视频开始播放后，播放器右上角会出现「用 M3U8 分段下载」按钮；也可点本图标从列表打开。",
+    "description": "弹窗提示行。"
+  },
+  "popup_empty": {
+    "message": "本页还没侦测到 m3u8（播放一下视频试试）",
+    "description": "弹窗当前页空态。"
+  },
+  "popup_multi": {
+    "message": "多画质 · $1 档",
+    "description": "主播放列表的类别徽标, $1=画质档数。"
+  },
+  "popup_single": {
+    "message": "单画质直链",
+    "description": "单媒体播放列表的类别徽标。"
+  },
+  "popup_unknown": {
+    "message": "未识别",
+    "description": "类别徽标兜底。"
+  },
+  "popup_no_title": {
+    "message": "(无标题)",
+    "description": "页面无标题时的兜底标题。"
+  },
+
+  "btn_inpage": {
+    "message": "⬇ 用 M3U8 分段下载",
+    "description": "页内悬浮按钮文案。"
+  },
+  "btn_inpage_title": {
+    "message": "打开 分段下载器",
+    "description": "页内悬浮按钮提示。"
   }
 }

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>分段下载器</title>
+<title data-i18n="app_name">分段下载器</title>
 <style>
   :root {
     --bg: #eef1f6;
@@ -252,37 +252,37 @@
     <div class="logo">
       <svg viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7L8 5z" fill="#fff"/></svg>
     </div>
-    <h1>分段下载器</h1>
+    <h1 data-i18n="app_name">分段下载器</h1>
   </header>
   <div class="src" id="src"></div>
 
   <div class="urlbox" id="urlbox" style="display:none">
-    <input type="text" id="url-input" placeholder="粘贴 m3u8 地址…">
-    <button class="btn primary" id="load-btn">加载</button>
+    <input type="text" id="url-input" data-i18n-placeholder="ph_url" placeholder="粘贴 m3u8 地址…">
+    <button class="btn primary" id="load-btn" data-i18n="btn_load">加载</button>
   </div>
 
-  <div id="loading" class="loading" style="display:none">正在读取播放列表…</div>
+  <div id="loading" class="loading" style="display:none" data-i18n="loading_read">正在读取播放列表…</div>
 
   <div id="main" style="display:none">
     <div class="info-row">
-      <span class="chip">清晰度 <select id="quality"></select></span>
-      <span class="chip">时长 <b id="total-dur">--</b></span>
-      <span class="chip">分片 <b id="seg-count">--</b></span>
+      <span class="chip"><span data-i18n="chip_quality">清晰度</span> <select id="quality"></select></span>
+      <span class="chip"><span data-i18n="chip_duration">时长</span> <b id="total-dur">--</b></span>
+      <span class="chip"><span data-i18n="chip_segments">分片</span> <b id="seg-count">--</b></span>
       <span class="chip warn" id="enc-badge" style="display:none"></span>
     </div>
 
     <div class="player-box" id="player-box">
       <video id="video" preload="auto" crossorigin="anonymous"></video>
       <div class="vcontrols">
-        <button id="vc-play" title="播放/暂停(空格)">▶</button>
+        <button id="vc-play" data-i18n-title="tip_playpause" title="播放/暂停(空格)">▶</button>
         <span id="vc-time">0:00.0 / 0:00.0</span>
-        <input type="range" id="vc-seek" min="0" max="1000" value="0" step="1" title="播放进度(可拖动)">
-        <button id="vc-mute" title="静音">🔊</button>
-        <input type="range" id="vc-vol" min="0" max="100" value="100" title="音量(↑/↓)">
-        <button id="vc-full" title="全屏">⛶</button>
+        <input type="range" id="vc-seek" min="0" max="1000" value="0" step="1" data-i18n-title="tip_seek" title="播放进度(可拖动)">
+        <button id="vc-mute" data-i18n-title="tip_mute" title="静音">🔊</button>
+        <input type="range" id="vc-vol" min="0" max="100" value="100" data-i18n-title="tip_volume" title="音量(↑/↓)">
+        <button id="vc-full" data-i18n-title="tip_fullscreen" title="全屏">⛶</button>
       </div>
       <div class="preview-err" id="preview-err" style="display:none">
-        预览加载失败。下载走独立通道，可先试下载；若下载也失败，失败原因会显示在下方错误区。<div id="preview-err-detail" style="margin-top:3px"></div>
+        <span data-i18n="preview_err_note">预览加载失败。下载走独立通道，可先试下载；若下载也失败，失败原因会显示在下方错误区。</span><div id="preview-err-detail" style="margin-top:3px"></div>
       </div>
     </div>
 
@@ -293,90 +293,90 @@
       </div>
       <div class="tl-labels">
         <span id="tl-total-start">00:00:00</span>
-        <span class="tl-selected" id="tl-selected">拖动滑块选择下载时段</span>
+        <span class="tl-selected" id="tl-selected" data-i18n="tl_hint">拖动滑块选择下载时段</span>
         <span id="tl-total-end">--:--:--</span>
       </div>
       <div class="tl-legend">
-        <span><i style="display:inline-block;width:14px;height:7px;border-radius:3px;background:var(--played);"></i> 播放进度</span>
+        <span><i style="display:inline-block;width:14px;height:7px;border-radius:3px;background:var(--played);"></i> <span data-i18n="legend_played">播放进度</span></span>
         <span>
           <i style="display:inline-block;width:8px;height:7px;border-radius:3px;background:#2f6bff;"></i>
           <i style="display:inline-block;width:8px;height:7px;border-radius:3px;background:#8b5cf6;"></i>
           <i style="display:inline-block;width:8px;height:7px;border-radius:3px;background:#0d9488;"></i>
-          各区间独立配色(可多段)
+          <span data-i18n="legend_ranges">各区间独立配色(可多段)</span>
         </span>
       </div>
       <div class="range-list" id="range-list"></div>
     </div>
 
     <div class="controls">
-      <button class="btn small" id="btn-set-start">⏮ 当前设为起点</button>
-      <button class="btn small" id="btn-set-end">当前设为终点 ⏭</button>
-      <button class="btn small" id="btn-add-range">＋ 添加区间</button>
-      <button class="btn small" id="btn-preview">▶ 预览选中段</button>
-      <button class="btn small" id="btn-all">重置为全选</button>
+      <button class="btn small" id="btn-set-start" data-i18n="btn_set_start">⏮ 当前设为起点</button>
+      <button class="btn small" id="btn-set-end" data-i18n="btn_set_end">当前设为终点 ⏭</button>
+      <button class="btn small" id="btn-add-range" data-i18n="btn_add_range">＋ 添加区间</button>
+      <button class="btn small" id="btn-preview" data-i18n="btn_preview">▶ 预览选中段</button>
+      <button class="btn small" id="btn-all" data-i18n="btn_all">重置为全选</button>
     </div>
 
     <div class="dl-card">
       <div class="dl-row">
-        <input type="text" id="filename" placeholder="保存文件名">
-        <button class="btn primary" id="dl-btn">⬇ 下 载</button>
+        <input type="text" id="filename" data-i18n-placeholder="ph_filename" placeholder="保存文件名">
+        <button class="btn primary" id="dl-btn" data-i18n="btn_download">⬇ 下 载</button>
       </div>
       <div class="opt-row">
-        <span class="lbl">多段时</span>
+        <span class="lbl" data-i18n="lbl_multi">多段时</span>
         <span class="seg" id="multi-mode">
-          <button data-v="split" class="on">分段保存(每段一个文件)</button>
-          <button data-v="merge">合并为一个视频</button>
+          <button data-v="split" class="on" data-i18n="opt_split">分段保存(每段一个文件)</button>
+          <button data-v="merge" data-i18n="opt_merge">合并为一个视频</button>
         </span>
       </div>
       <div class="opt-row">
-        <span class="lbl">保存到</span>
+        <span class="lbl" data-i18n="lbl_save_to">保存到</span>
         <span class="seg" id="save-mode">
-          <button data-v="default" class="on">下载文件夹</button>
-          <button data-v="ask">每次选择…</button>
+          <button data-v="default" class="on" data-i18n="opt_dl_dir">下载文件夹</button>
+          <button data-v="ask" data-i18n="opt_ask">每次选择…</button>
         </span>
-        <input type="text" id="subfolder-input" placeholder="子文件夹(可空)">
+        <input type="text" id="subfolder-input" data-i18n-placeholder="ph_subfolder" placeholder="子文件夹(可空)">
       </div>
-      <div class="opt-note" id="ask-note" style="display:none">
+      <div class="opt-note" id="ask-note" style="display:none" data-i18n="ask_note">
         若未弹出系统对话框：Firefox 设置 → 常规 → 文件和应用 → 勾选「总是询问保存位置」后即可每次弹传统路径选择框
       </div>
       <div class="opt-row">
-        <span class="lbl">高级</span>
-        <button class="btn small" id="adv-btn" type="button">▸ 高级选项</button>
+        <span class="lbl" data-i18n="lbl_advanced">高级</span>
+        <button class="btn small" id="adv-btn" type="button" data-i18n="adv_toggle_closed">▸ 高级选项</button>
       </div>
       <div id="adv-box" style="display:none;padding:2px 0 4px;font-size:12.5px;line-height:2">
-        <label><input type="checkbox" id="adv-partial"> 允许缺片完成：分片重试耗尽后跳过继续（默认关）</label><br>
-        <label><input type="checkbox" id="adv-cookie" checked> 403 时带站点 Cookie 重试一次（过 Cloudflare 盾，默认开）</label><br>
-        <label>重试次数 <input type="number" id="adv-retries" min="1" max="10" value="3" style="width:3.5em"> ·
-          连接超时 <input type="number" id="adv-connect" min="3" max="120" value="15" style="width:4em"> 秒 ·
-          空闲超时 <input type="number" id="adv-idle" min="3" max="300" value="30" style="width:4em"> 秒</label>
+        <label><input type="checkbox" id="adv-partial"> <span data-i18n="adv_partial">允许缺片完成：分片重试耗尽后跳过继续（默认关）</span></label><br>
+        <label><input type="checkbox" id="adv-cookie" checked> <span data-i18n="adv_cookie">403 时带站点 Cookie 重试一次（过 Cloudflare 盾，默认开）</span></label><br>
+        <label><span data-i18n="adv_retries">重试次数</span> <input type="number" id="adv-retries" min="1" max="10" value="3" style="width:3.5em"> ·
+          <span data-i18n="adv_connect">连接超时</span> <input type="number" id="adv-connect" min="3" max="120" value="15" style="width:4em"> <span data-i18n="unit_sec">秒</span> ·
+          <span data-i18n="adv_idle">空闲超时</span> <input type="number" id="adv-idle" min="3" max="300" value="30" style="width:4em"> <span data-i18n="unit_sec">秒</span></label>
       </div>
     </div>
 
     <div class="progress-box" id="progress-box">
-      <div class="phase" id="phase">准备中</div>
+      <div class="phase" id="phase" data-i18n="phase_preparing">准备中</div>
       <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
       <div class="bar-detail" id="bar-detail"></div>
       <div class="dl-ctrl" id="dl-ctrl" style="display:none;margin-top:9px">
-        <button class="btn small" id="dl-pause">⏸ 暂停</button>
-        <button class="btn small" id="dl-stop" style="margin-left:8px;color:#b4232a">⏹ 停止</button>
+        <button class="btn small" id="dl-pause" data-i18n="dl_pause">⏸ 暂停</button>
+        <button class="btn small" id="dl-stop" style="margin-left:8px;color:#b4232a" data-i18n="dl_stop">⏹ 停止</button>
       </div>
     </div>
 
     <div class="result" id="result">
-      <span class="ok">✓ 下载完成</span><span class="fname" id="result-name"></span>
+      <span class="ok" data-i18n="result_ok">✓ 下载完成</span><span class="fname" id="result-name"></span>
       <div class="note" id="result-note"></div>
       <div class="actions">
-        <button class="btn small" id="btn-finder">📂 在 Finder 中显示</button>
-        <button class="btn small" id="btn-downloads">打开下载列表</button>
+        <button class="btn small" id="btn-finder" data-i18n="btn_finder">📂 在 Finder 中显示</button>
+        <button class="btn small" id="btn-downloads" data-i18n="btn_downloads_list">打开下载列表</button>
       </div>
     </div>
 
     <div class="error" id="error"></div>
     <div style="margin-top:6px">
-      <button class="btn small" id="dl-retry" style="display:none">↻ 重试合成(分片已缓存, 不重下)</button>
-      <button class="btn small" id="diag-btn" style="display:none;margin-left:8px">📋 复制诊断信息(URL 已脱敏)</button>
+      <button class="btn small" id="dl-retry" style="display:none" data-i18n="btn_retry_assemble">↻ 重试合成(分片已缓存, 不重下)</button>
+      <button class="btn small" id="diag-btn" style="display:none;margin-left:8px" data-i18n="btn_copy_diag">📋 复制诊断信息(URL 已脱敏)</button>
     </div>
-    <div class="hint" id="hint">拖动滑块选择时段(可多段) · 空格 播放/暂停 · ←/→ ±10秒 · ↑/↓ 音量 · 截取按分片对齐</div>
+    <div class="hint" id="hint" data-i18n="hint_line">拖动滑块选择时段(可多段) · 空格 播放/暂停 · ←/→ ±10秒 · ↑/↓ 音量 · 截取按分片对齐</div>
   </div>
 </div>
 

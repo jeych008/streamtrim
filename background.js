@@ -153,7 +153,7 @@ async function showPageButton(tabId, item) {
   try {
     await browser.scripting.executeScript({
       target: { tabId, allFrames: true },
-      files: ['browser-polyfill.min.js', 'content.js']
+      files: ['browser-polyfill.min.js', 'i18n.js', 'content.js']
     });
   } catch (e) { /* 受限页面(about:/商店等)注入失败 → 工具栏图标列表兜底 */ }
   try {
