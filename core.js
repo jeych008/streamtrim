@@ -71,8 +71,11 @@
     const jitter = o.jitterMs != null ? o.jitterMs : 200;
     let d = base * Math.pow(2, Math.max(0, (attempt | 0) - 1));
     d = Math.min(d, max);
-    if (jitter > 0) d += Math.random() * jitter;
-    return Math.round(d);
+    d = Math.round(d);
+    // 抖动取整后加(而非对总和取整): 保证落在 [0, jitterMs) 半开区间,
+    // 否则 Math.round(base+抖动) 会把 699.6 进位成 700 破坏上界
+    if (jitter > 0) d += Math.floor(Math.random() * jitter);
+    return d;
   }
 
   function mkErr(kind, msg, extra) {
