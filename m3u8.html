@@ -339,6 +339,17 @@
       <div class="opt-note" id="ask-note" style="display:none">
         若未弹出系统对话框：Firefox 设置 → 常规 → 文件和应用 → 勾选「总是询问保存位置」后即可每次弹传统路径选择框
       </div>
+      <div class="opt-row">
+        <span class="lbl">高级</span>
+        <button class="btn small" id="adv-btn" type="button">▸ 高级选项</button>
+      </div>
+      <div id="adv-box" style="display:none;padding:2px 0 4px;font-size:12.5px;line-height:2">
+        <label><input type="checkbox" id="adv-partial"> 允许缺片完成：分片重试耗尽后跳过继续（默认关）</label><br>
+        <label><input type="checkbox" id="adv-cookie" checked> 403 时带站点 Cookie 重试一次（过 Cloudflare 盾，默认开）</label><br>
+        <label>重试次数 <input type="number" id="adv-retries" min="1" max="10" value="3" style="width:3.5em"> ·
+          连接超时 <input type="number" id="adv-connect" min="3" max="120" value="15" style="width:4em"> 秒 ·
+          空闲超时 <input type="number" id="adv-idle" min="3" max="300" value="30" style="width:4em"> 秒</label>
+      </div>
     </div>
 
     <div class="progress-box" id="progress-box">

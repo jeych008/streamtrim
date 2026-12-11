@@ -32,7 +32,8 @@
     retryAfterCapMs: 10000,  // Retry-After 等待封顶
     baseBackoffMs: 500,
     maxBackoffMs: 8000,
-    jitterMs: 200
+    jitterMs: 200,
+    cookieFallback: false    // 403 时带 credentials:'include' 重试一次(借浏览器 cookie 过 CDN 盾)
   };
 
   // 错误分类: kind = 'network' | 'timeout' | 'http' | 'abort'
@@ -196,10 +197,12 @@
       const as = o.as || 'arraybuffer';
       const attempts = Math.max(1, (o.attempts | 0) || 1);
       const extSignal = (opts && opts.signal) || (init && init.signal) || null;
+      let initObj = init;
+      let credFallbackTried = false;
       let lastErr = null;
       for (let attempt = 1; attempt <= attempts; attempt++) {
         try {
-          const resp = await fetchHeaders(url, init, o, extSignal);
+          const resp = await fetchHeaders(url, initObj, o, extSignal);
           if (!resp.ok) {
             const err = mkErr('http', 'HTTP ' + resp.status + ' : ' + url, { url, status: resp.status });
             const ra = (resp.headers && typeof resp.headers.get === 'function')
@@ -214,6 +217,15 @@
             : mkErr('network', String((e && e.message) || e) + ' : ' + url, { url });
           lastErr.url = url;
           lastErr.attempt = attempt;
+          // 403 凭据回退(P0 #3): 带 credentials:'include' 重试一次, 借浏览器 cookie
+          // 过 CDN 盾(Cloudflare 等)。只触发一次, 不消耗重试预算, 对正常请求零影响。
+          if (o.cookieFallback && lastErr.kind === 'http' && lastErr.status === 403 &&
+              !credFallbackTried && initObj && initObj.credentials !== 'include') {
+            credFallbackTried = true;
+            initObj = Object.assign({}, initObj, { credentials: 'include' });
+            attempt--;
+            continue;
+          }
           if (attempt >= attempts || !isRetryable(lastErr)) break;
           await sleep(backoffDelay(attempt, lastErr, o));
         }

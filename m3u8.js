@@ -119,20 +119,27 @@ function clampInt(v, lo, hi, dflt) {
   return isNaN(n) ? dflt : Math.max(lo, Math.min(hi, n));
 }
 
-function netOptsFrom(s) {
+function netOptsFrom(s, adv) {
   s = s || {};
-  return {
+  const o = {
     attempts: clampInt(s.retries, 1, 10, 3),
     connectTimeoutMs: clampInt(s.connectTimeoutMs, 3000, 120000, 15000),
     idleTimeoutMs: clampInt(s.idleTimeoutMs, 3000, 300000, 30000)
   };
+  // 高级选项(下载页, P0 #3)覆盖 settings
+  adv = adv || {};
+  if (adv.retries != null) o.attempts = clampInt(adv.retries, 1, 10, 3);
+  if (adv.connectTimeoutMs != null) o.connectTimeoutMs = clampInt(adv.connectTimeoutMs, 3000, 120000, 15000);
+  if (adv.idleTimeoutMs != null) o.idleTimeoutMs = clampInt(adv.idleTimeoutMs, 3000, 300000, 30000);
+  o.cookieFallback = adv.cookie403 !== false;   // 403 凭据回退默认开(仅 403 时改变请求, 高级项可关)
+  return o;
 }
 
 async function loadNetOpts() {
   try {
-    const r = await browser.storage.local.get('settings');
-    netOpts = netOptsFrom(r.settings);
-  } catch (e) { netOpts = netOptsFrom(null); }
+    const r = await browser.storage.local.get(['settings', 'dlPrefs']);
+    netOpts = netOptsFrom(r.settings, r.dlPrefs && r.dlPrefs.adv);
+  } catch (e) { netOpts = netOptsFrom(null, null); }
 }
 
 async function fetchText(url) {
@@ -150,7 +157,7 @@ async function fetchBuf(url, range, opts) {
 // ---------- 保存偏好 ----------
 
 async function loadPrefs() {
-  let p = { saveMode: 'default', subfolder: '', multiMode: 'split' };
+  let p = { saveMode: 'default', subfolder: '', multiMode: 'split', adv: null };
   try {
     const r = await browser.storage.local.get('dlPrefs');
     if (r.dlPrefs) p = Object.assign(p, r.dlPrefs);
@@ -159,6 +166,27 @@ async function loadPrefs() {
   setSeg('multi-mode', p.multiMode);
   $('subfolder-input').value = p.subfolder || '';
   $('ask-note').style.display = p.saveMode === 'ask' ? '' : 'none';
+  applyAdvUI(p.adv);
+}
+
+// 高级选项(P0 #3): 缺片允许 / 403 凭据回退 / 重试与超时参数
+function readAdvUI() {
+  return {
+    partial: $('adv-partial').checked,
+    cookie403: $('adv-cookie').checked,
+    retries: clampInt($('adv-retries').value, 1, 10, 3),
+    connectTimeoutMs: clampInt($('adv-connect').value, 3, 120, 15) * 1000,
+    idleTimeoutMs: clampInt($('adv-idle').value, 3, 300, 30) * 1000
+  };
+}
+
+function applyAdvUI(a) {
+  a = a || {};
+  $('adv-partial').checked = !!a.partial;
+  $('adv-cookie').checked = a.cookie403 !== false;
+  $('adv-retries').value = a.retries != null ? a.retries : 3;
+  $('adv-connect').value = a.connectTimeoutMs != null ? Math.round(a.connectTimeoutMs / 1000) : 15;
+  $('adv-idle').value = a.idleTimeoutMs != null ? Math.round(a.idleTimeoutMs / 1000) : 30;
 }
 
 function savePrefsNow() {
@@ -166,7 +194,8 @@ function savePrefsNow() {
     dlPrefs: {
       saveMode: segVal('save-mode'),
       subfolder: $('subfolder-input').value.trim(),
-      multiMode: segVal('multi-mode')
+      multiMode: segVal('multi-mode'),
+      adv: readAdvUI()
     }
   });
   $('ask-note').style.display = segVal('save-mode') === 'ask' ? '' : 'none';
@@ -434,6 +463,7 @@ function buildDiagText() {
     'ms · 空闲超时 ' + (netOpts.idleTimeoutMs || '?') + 'ms');
   if (dlJob) {
     L.push('任务: ' + dlJob.doneCount + '/' + dlJob.chosen.length + ' 分片 · 线程 ' + dlJob.threads +
+      (dlJob.skipped ? ' · 缺片 ' + dlJob.skipped.length : '') +
       (dlPaused ? ' · 已暂停' : '') + (dlAbort ? ' · 已停止' : ''));
   }
   if (lastError && typeof lastError === 'object') {
@@ -1341,12 +1371,15 @@ async function startDownload() {
   resolveByteranges(chosen);
   const stored = await browser.storage.local.get('settings');
   const threads = Math.max(1, Math.min(16, (stored.settings && stored.settings.threads) || 6));
-  netOpts = netOptsFrom(stored.settings);   // 每次下载前刷新网络参数
+  const adv = readAdvUI();
+  netOpts = netOptsFrom(stored.settings, adv);   // 每次下载前刷新网络参数(含高级选项)
   dlJob = {
     valid, chosen,
     results: new Array(chosen.length),
     next: 0, doneCount: 0, bytes: 0,
     inflight: new Set(),     // 在途分片索引(暂停打断的"已取未完成"靠回扫+此标记找回)
+    partial: adv.partial === true,   // P0 #3: 允许缺片完成(高级选项, 默认关)
+    skipped: null,           // 缺片清单 [{idx, err}]
     threads, initBuf: null, initDone: false, assembling: false
   };
   dlCtrl = new AbortController();
@@ -1381,11 +1414,13 @@ async function runDownload() {
         if (job.next < job.chosen.length) {
           i = job.next++;
         } else {
-          // 回扫: 找回被暂停打断的"已取走未完成"分片(next 指针已越过它们)
+          // 回扫: 找回被暂停打断的"已取走未完成"分片(next 指针已越过它们)。
+          // 已跳过的缺片(skipSet)不算——否则回扫会无限重试永久失败的分片
           for (let k = 0; k < job.chosen.length; k++) {
-            if (job.results[k] === undefined && !job.inflight.has(k)) { i = k; break; }
+            if (job.results[k] === undefined && !job.inflight.has(k) &&
+                !(job.skipSet && job.skipSet.has(k))) { i = k; break; }
           }
-          if (i < 0) return;                          // 全部完成或全部在途
+          if (i < 0) return;                          // 全部完成/在途/已跳过
         }
         if (job.results[i] !== undefined) continue;   // 已完成(缓存回填)
         job.inflight.add(i);
@@ -1404,6 +1439,13 @@ async function runDownload() {
             } catch (e) {
               // 暂停/停止(及其触发的 abort)不是错误
               if (dlPaused || dlAbort || (e && e.kind === 'abort')) return;
+              if (job.partial) {
+                // P0 #3: 允许缺片完成 —— 记入缺片清单, 继续其余分片
+                tagErr(e, 'download', { segIndex: i, url: seg.url });
+                (job.skipped = job.skipped || []).push({ idx: i, err: e });
+                (job.skipSet = job.skipSet || new Set()).add(i);
+                continue;
+              }
               throw tagErr(e, 'download', { segIndex: i, url: seg.url });
             }
             segCache.set(ck, buf);
@@ -1420,9 +1462,28 @@ async function runDownload() {
     await Promise.all(Array.from({ length: Math.min(job.threads, job.chosen.length) }, worker));
     if (dlPaused) { renderDlControls(); return; }   // 暂停: 保持任务, 等待「继续」
     if (dlAbort) { dlStopped(); return; }
-    // 防御: 分片必须齐备才进入合成(缺片策略是 P0 #3 的范畴, 此处不该缺)
-    const missing = job.results.findIndex((r) => r === undefined);
-    if (missing >= 0) throw new Error('分片 #' + missing + ' 意外缺失(任务被中断?)');
+
+    // 缺片判定(P0 #3): 默认缺片即失败并精确报出缺失序号与时间段;
+    // 高级选项开启时允许带缺片进入合成(走现有归一化分组, 不另写合并路径)
+    const missingIdx = [];
+    for (let k = 0; k < job.chosen.length; k++) {
+      if (job.results[k] === undefined) missingIdx.push(k);
+    }
+    if (missingIdx.length && !job.partial) {
+      const k0 = missingIdx[0];
+      const sg0 = job.chosen[k0];
+      throw tagErr(new Error('分片缺失 ' + missingIdx.length + ' 个（首个 #' + (k0 + 1) + '，' +
+        fmtHMS(sg0.t0) + '–' + fmtHMS(sg0.t1) + '）'), 'download', { segIndex: k0, url: sg0.url });
+    }
+    let missingNote = null;
+    if (missingIdx.length) {
+      const shown = missingIdx.slice(0, 5).map((k) => {
+        const sg = job.chosen[k];
+        return '#' + (k + 1) + '（' + fmtHMS(sg.t0) + '–' + fmtHMS(sg.t1) + '）';
+      });
+      missingNote = '缺片 ' + missingIdx.length + ' 个已跳过：' + shown.join('、') +
+        (missingIdx.length > 5 ? ' 等' : '');
+    }
 
     // —— 以下为合成与保存(数据全部来自 job/缓存, 不访问网络) ——
     job.assembling = true;
@@ -1444,22 +1505,24 @@ async function runDownload() {
     const saveAs = segVal('save-mode') === 'ask';
     const multiMode = segVal('multi-mode') || 'split';
 
-    // 4. 目标文件: 单区间/合并 → 一个; 分段 → 每区间一个
+    // 4. 目标文件: 单区间/合并 → 一个; 分段 → 每区间一个(缺片过滤: 跳过的分片不进目标)
+    const okIdx = (i) => job.results[i] !== undefined;
     const idxMap = new Map();
     chosen.forEach((s, i) => idxMap.set(s, i));
     const rangeIdxs = valid
-      .map((r) => segmentsForRange(chosen, r).map((s) => idxMap.get(s)))
+      .map((r) => segmentsForRange(chosen, r).map((s) => idxMap.get(s)).filter(okIdx))
       .filter((idxs) => idxs.length);
 
     const targets = [];
     if (valid.length === 1 || multiMode === 'merge') {
-      targets.push({ name: baseName, idxs: chosen.map((s, i) => i) });
+      const all = chosen.map((s, i) => i).filter(okIdx);
+      if (all.length) targets.push({ name: baseName, idxs: all });
     } else {
       rangeIdxs.forEach((idxs, ri) => {
         targets.push({ name: `${baseName}_${String(ri + 1).padStart(2, '0')}`, idxs });
       });
     }
-    if (!targets.length) throw new Error('没有可保存的片段');
+    if (!targets.length) throw new Error('没有可保存的片段' + (missingNote ? '（' + missingNote + '）' : ''));
 
     // 5. 多段合并: 各段独立成文件 + concat demuxer 归一化时间轴
     if (multiMode === 'merge' && rangeIdxs.length > 1) {
@@ -1471,7 +1534,8 @@ async function runDownload() {
           groups: rangeIdxs.map((idxs) => idxs.map((i) => results[i]))
         });
         const saved = await saveBlob(merged.blob, (sub || '') + baseName + '.' + merged.ext, saveAs);
-        setDone([saved.finalName], chosen, '引擎: ffmpeg.wasm 归一化合并', sub);
+        setDone([saved.finalName], chosen,
+          ['引擎: ffmpeg.wasm 归一化合并', missingNote].filter(Boolean).join('；'), sub);
         dlJob = null;
         segCache.clear();
         return;
@@ -1500,7 +1564,7 @@ async function runDownload() {
       savedFiles.push(saved.finalName);
     }
     const engineNote = engines.size ? '引擎: ' + Array.from(engines).join(' + ') : null;
-    setDone(savedFiles, chosen, [warning, engineNote].filter(Boolean).join('；'), sub);
+    setDone(savedFiles, chosen, [warning, engineNote, missingNote].filter(Boolean).join('；'), sub);
     dlJob = null;
     segCache.clear();     // 任务完成, 缓存使命结束
   } catch (e) {
@@ -1603,6 +1667,16 @@ for (const segId of ['save-mode', 'multi-mode']) {
   }
 }
 $('subfolder-input').addEventListener('change', savePrefsNow);
+// 高级选项(P0 #3): 折叠区 + 参数即时保存
+$('adv-btn').addEventListener('click', () => {
+  const box = $('adv-box');
+  const open = box.style.display !== 'none';
+  box.style.display = open ? 'none' : '';
+  $('adv-btn').textContent = open ? '▸ 高级选项' : '▾ 高级选项';
+});
+for (const id of ['adv-partial', 'adv-cookie', 'adv-retries', 'adv-connect', 'adv-idle']) {
+  $(id).addEventListener('change', savePrefsNow);
+}
 loadPrefs();
 loadNetOpts();
 

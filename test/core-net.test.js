@@ -252,4 +252,64 @@ test('DEFAULT_NET_OPTS: 合理默认值', () => {
   assert.equal(DEFAULT_NET_OPTS.connectTimeoutMs, 15000);
   assert.equal(DEFAULT_NET_OPTS.idleTimeoutMs, 30000);
   assert.equal(DEFAULT_NET_OPTS.retryAfterCapMs, 10000);
+  assert.equal(DEFAULT_NET_OPTS.cookieFallback, false);
+});
+
+// ---------- 403 凭据回退(P0 #3) ----------
+
+test('403 → cookie 回退一次: 第二次调用 credentials=include, 成功', async () => {
+  const creds = [];
+  const f = async (url, init) => {
+    creds.push(init.credentials);
+    if (creds.length === 1) return new Response(null, { status: 403 });
+    return new Response(new Uint8Array([4, 5]));
+  };
+  const net = makeNet({ fetch: f, sleep: recordingSleep([]) });
+  const out = await net.fetchWithRetry('https://x/s', { credentials: 'omit' },
+    Object.assign({}, OPTS, { cookieFallback: true }));
+  assert.deepEqual(Array.from(out), [4, 5]);
+  assert.deepEqual(creds, ['omit', 'include']);
+});
+
+test('403 无 cookieFallback: 直接致命, 仅 1 次调用(不重试)', async () => {
+  let calls = 0;
+  const f = async () => { calls++; return new Response(null, { status: 403 }); };
+  const sleeps = [];
+  const net = makeNet({ fetch: f, sleep: recordingSleep(sleeps) });
+  await assert.rejects(net.fetchWithRetry('https://x/s', { credentials: 'omit' }, OPTS),
+    (e) => e.kind === 'http' && e.status === 403 && e.attempt === 1);
+  assert.equal(calls, 1);
+  assert.deepEqual(sleeps, []);
+});
+
+test('403 + 回退仍 403: 共 2 次调用后致命, 错误为 403', async () => {
+  const creds = [];
+  let calls = 0;
+  const f = async (url, init) => { calls++; creds.push(init.credentials); return new Response(null, { status: 403 }); };
+  const net = makeNet({ fetch: f, sleep: recordingSleep([]) });
+  await assert.rejects(
+    net.fetchWithRetry('https://x/s', { credentials: 'omit' }, Object.assign({}, OPTS, { cookieFallback: true })),
+    (e) => e.kind === 'http' && e.status === 403);
+  assert.equal(calls, 2);
+  assert.deepEqual(creds, ['omit', 'include']);
+});
+
+test('404 不触发 cookie 回退(仅 403)', async () => {
+  const creds = [];
+  const f = async (url, init) => { creds.push(init.credentials); return new Response(null, { status: 404 }); };
+  const net = makeNet({ fetch: f, sleep: recordingSleep([]) });
+  await assert.rejects(
+    net.fetchWithRetry('https://x/s', { credentials: 'omit' }, Object.assign({}, OPTS, { cookieFallback: true })),
+    (e) => e.kind === 'http' && e.status === 404);
+  assert.deepEqual(creds, ['omit']);   // 无第二次调用
+});
+
+test('回退不消耗重试预算: 403→include 成功后 attempt 计数不受影响(成功路径)', async () => {
+  const f = async (url, init) => (init.credentials === 'include')
+    ? new Response(new Uint8Array([9]))
+    : new Response(null, { status: 403 });
+  const net = makeNet({ fetch: f, sleep: recordingSleep([]) });
+  const out = await net.fetchWithRetry('https://x/s', { credentials: 'omit' },
+    Object.assign({}, OPTS, { attempts: 1, cookieFallback: true }));  // 仅 1 次预算也允许回退
+  assert.deepEqual(Array.from(out), [9]);
 });
