@@ -34,6 +34,7 @@
 2. 重载后重开「在隐私浏览窗口中运行」权限(临时扩展重载会重置)。
 3. node 测试: `node --test test/<文件>`(注意: `node --test test/` 目录形式在本机 node 25 报 MODULE_NOT_FOUND,须指定文件);商店提交前全绿。
 4. 浏览器实测: harness + IAB(见上表)。
+5. **界面文案双语纪律**(i18n 架构,1.10.0 起): 文案只存于 `_locales/{en-US,zh-CN,zh}/messages.json`(`zh`=zh-CN 副本,zh-TW 兜底),代码引用 `STi18n.t()`;**两目录必须同步改**,由 `test/i18n-catalog.test.js` 机械把关(键集合/占位符/manifest 引用一致);新增键须同时补 en-US 与 zh-CN。
 
 ## 四、构建与发布
 

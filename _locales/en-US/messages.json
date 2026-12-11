@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "StreamTrim: HLS/M3U8 Cutter & Downloader",
+    "description": "Extension display name shown in the add-on manager."
+  },
+  "extDesc": {
+    "message": "Detects HLS/M3U8 streams; pick time ranges, download segments concurrently, decrypt standard AES-128, merge to MP4.",
+    "description": "Extension description shown in the add-on manager."
+  }
+}

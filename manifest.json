@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "StreamTrim: HLS/M3U8 Cutter & Downloader",
-  "version": "1.9.0",
-  "description": "Detects HLS/M3U8 streams; pick time ranges, download segments concurrently, decrypt standard AES-128, merge to MP4.",
+  "name": "__MSG_extName__",
+  "version": "1.10.0",
+  "default_locale": "en-US",
+  "description": "__MSG_extDesc__",
   "author": "Jason",
   "browser_specific_settings": {
     "gecko": {
