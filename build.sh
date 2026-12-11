@@ -7,8 +7,8 @@
 set -e
 cd "$(dirname "$0")"
 VER=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
-FILES="manifest.json background.js content.js browser-polyfill.min.js \
-popup.html popup.js m3u8.html m3u8.js core.js hls.min.js mux.js \
+FILES="manifest.json background.js content.js browser-polyfill.min.js i18n.js \
+popup.html popup.js m3u8.html m3u8.js core.js hls.min.js mux.js _locales \
 icon.png icon-16.png icon-96.png icon-128.png ffmpeg THIRD-PARTY-NOTICES.txt README.md"
 mkdir -p dist
 rm -f "dist/m3u8-time-cutter-$VER.xpi" "dist/m3u8-time-cutter-chromium-$VER.zip"

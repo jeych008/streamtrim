@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "流裁 · M3U8 分段下载器",
+    "description": "附加组件管理器中的扩展显示名。"
+  },
+  "extDesc": {
+    "message": "侦测 HLS/M3U8 视频流；拖选时段、并发下载分片、标准 AES-128 解密、合并为 MP4。",
+    "description": "附加组件管理器中的扩展描述。"
+  }
+}
