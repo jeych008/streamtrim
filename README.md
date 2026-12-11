@@ -19,6 +19,8 @@ StreamTrim侦测到当前网页上的视频后，会在视频播放区域右上�
 
 **并发下载。** 支持 1 到 16 线程下载，速度和资源占用自由选择。
 
+**可控下载。** 下载可暂停、停止、断点续传；出错时定位到分片与原因，一键复制脱敏诊断信息。
+
 **信息安全。** 在浏览器中完成解析、解密、合并。不收集、上传用户数据，不用第三方服务器。
 
 **多浏览器适配。** 目前支持 Firefox、Chrome、Edge三大主流浏览器。
@@ -35,22 +37,22 @@ StreamTrim侦测到当前网页上的视频后，会在视频播放区域右上�
 | downloads | 保存 MP4 |
 | storage | 本地保存设置 |
 
-## 合法使用
+## 合法使用与安全边界
 
 请注意，请确保保存你有权留存的内容。例如开放授权的课程，CC 作品，自有回放等。
-不支持商业 DRM ，也不会尝试绕过。
+加密方面，仅支持 HLS 播放列表定义的 AES-128 标准分片加密（浏览器内解密）；不支持 Widevine / FairPlay / PlayReady 等商业 DRM，也不会尝试绕过。
 第三方组件许可见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
 
 ## 安装
 
 | 浏览器 | 包 | 方式 |
 |---|---|---|
-| Firefox | `m3u8-time-cutter.xpi` | about:debugging |
-| Chrome / Edge | `m3u8-ext-chromium/` 目录 |  |
-| Chrome / Edge 分发 | `m3u8-time-cutter-chromium.zip` |  |
+| Firefox | [AMO 商店页](https://addons.mozilla.org/firefox/addon/streamtrim/) | 一键添加 |
+| Firefox（本地） | `dist/m3u8-time-cutter-<版本>.xpi` | about:debugging 临时载入 |
+| Chrome / Edge | `dist/m3u8-time-cutter-chromium-<版本>.zip` | 解包后「加载已解压的扩展程序」 |
 
 Firefox 用事件页，Chromium 用 service worker，差异由打包脚本处理，源码一份。
-构建：`bash build.sh`。
+构建：`bash build.sh`（产物按版本号命名，统一存放于 `dist/`）。
 
 ## 技术说明
 
