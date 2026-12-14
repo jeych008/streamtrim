@@ -85,6 +85,28 @@
     return e;
   }
 
+  // 错误文案模板(默认中文, 可注入本地化替换; $1/$2 由本模块自行替换——
+  // core.js 无法直接调 browser.i18n, Node 测试也不依赖它)
+  const ERR_TEMPLATES = {
+    connectTimeout: '连接超时($1ms): $2',
+    idleTimeout: '读取空闲超时($1ms): $2',
+    networkError: '网络错误: $1 : $2',
+    readInterrupt: '读取中断: $1 : $2',
+    aborted: '已取消: $1'
+  };
+
+  function setErrTemplates(t) {
+    if (t && typeof t === 'object') Object.assign(ERR_TEMPLATES, t);
+  }
+
+  function fmtT(tpl) {
+    let s = String(tpl);
+    for (let i = 1; i < arguments.length; i++) {
+      s = s.split('$' + i).join(String(arguments[i]));
+    }
+    return s;
+  }
+
   function concatU8(chunks) {
     let total = 0;
     for (const c of chunks) total += c.length;
@@ -120,13 +142,14 @@
         return await doFetch(url, Object.assign({}, init, { signal: ctrl.signal }));
       } catch (e) {
         if (extSignal && extSignal.aborted) {
-          throw mkErr('abort', '已取消: ' + url, { url });
+          throw mkErr('abort', fmtT(ERR_TEMPLATES.aborted, url), { url });
         }
         if (ctrl.signal.aborted) {
-          throw mkErr('timeout', '连接超时(' + o.connectTimeoutMs + 'ms): ' + url,
+          throw mkErr('timeout', fmtT(ERR_TEMPLATES.connectTimeout, o.connectTimeoutMs, url),
             { url, phase: 'connect', timeoutMs: o.connectTimeoutMs });
         }
-        throw mkErr('network', '网络错误: ' + (e && e.message ? e.message : String(e)) + ' : ' + url, { url });
+        throw mkErr('network', fmtT(ERR_TEMPLATES.networkError,
+          (e && e.message ? e.message : String(e)), url), { url });
       } finally {
         clearTimeout(timer);
         if (extSignal) extSignal.removeEventListener('abort', onExt);
@@ -135,10 +158,11 @@
 
     function classifyReadError(url, o, idleCtrl, e) {
       if (idleCtrl.signal.aborted) {
-        return mkErr('timeout', '读取空闲超时(' + o.idleTimeoutMs + 'ms): ' + url,
+        return mkErr('timeout', fmtT(ERR_TEMPLATES.idleTimeout, o.idleTimeoutMs, url),
           { url, phase: 'idle', timeoutMs: o.idleTimeoutMs });
       }
-      return mkErr('network', '读取中断: ' + (e && e.message ? e.message : String(e)) + ' : ' + url, { url });
+      return mkErr('network', fmtT(ERR_TEMPLATES.readInterrupt,
+        (e && e.message ? e.message : String(e)), url), { url });
     }
 
     // 阶段二: 读 body(空闲超时: 每收到一个 chunk 重置计时)
@@ -245,6 +269,7 @@
     parseRetryAfterMs,
     backoffDelay,
     makeNet,
-    redactUrl
+    redactUrl,
+    setErrTemplates
   };
 });

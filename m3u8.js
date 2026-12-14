@@ -5,6 +5,14 @@
 
 // 静态文案按 UI 语言渲染(applyDom 会同步 document lang)
 STi18n.applyDom();
+// core.js 错误文案模板本地化(无参调用 t() 取原始模板, $1/$2 由 core 替换)
+STCore.setErrTemplates({
+  connectTimeout: STi18n.t('m_connect_timeout'),
+  idleTimeout: STi18n.t('m_idle_timeout'),
+  networkError: STi18n.t('m_network_error'),
+  readInterrupt: STi18n.t('m_read_interrupt'),
+  aborted: STi18n.t('m_aborted')
+});
 
 const qs = new URLSearchParams(location.search);
 let m3u8Url = qs.get('url') || '';
