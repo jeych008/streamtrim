@@ -590,5 +590,25 @@
   "adv_toggle_open": {
     "message": "▾ Advanced options",
     "description": "高级选项展开态"
+  },
+  "m_connect_timeout": {
+    "message": "Connect timeout ($1ms): $2",
+    "description": "core.js 连接超时模板, $1=毫秒 $2=地址"
+  },
+  "m_idle_timeout": {
+    "message": "Read idle timeout ($1ms): $2",
+    "description": "core.js 读取空闲超时模板, $1=毫秒 $2=地址"
+  },
+  "m_network_error": {
+    "message": "Network error: $1 : $2",
+    "description": "core.js 网络错误模板, $1=原因 $2=地址"
+  },
+  "m_read_interrupt": {
+    "message": "Read interrupted: $1 : $2",
+    "description": "core.js 读取中断模板, $1=原因 $2=地址"
+  },
+  "m_aborted": {
+    "message": "Aborted: $1",
+    "description": "core.js 取消模板, $1=地址"
   }
 }

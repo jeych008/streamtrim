@@ -5,7 +5,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { DEFAULT_NET_OPTS, isRetryable, parseRetryAfterMs, backoffDelay, makeNet } =
+const { DEFAULT_NET_OPTS, isRetryable, parseRetryAfterMs, backoffDelay, makeNet, setErrTemplates } =
   require('../core.js');
 
 // ---------- 工具: 可编程 fake fetch(真 Response / 真 ReadableStream) ----------
@@ -312,4 +312,24 @@ test('回退不消耗重试预算: 403→include 成功后 attempt 计数不受�
   const out = await net.fetchWithRetry('https://x/s', { credentials: 'omit' },
     Object.assign({}, OPTS, { attempts: 1, cookieFallback: true }));  // 仅 1 次预算也允许回退
   assert.deepEqual(Array.from(out), [9]);
+});
+
+// ---------- 错误文案模板注入(浏览器页注入本地化, Node 默认中文) ----------
+
+test('setErrTemplates: 注入模板生效且 $1/$2 替换正确, 还原后回到默认', async () => {
+  const f = async () => { throw new TypeError('boom'); };
+  const net = makeNet({ fetch: f, sleep: recordingSleep([]) });
+  try {
+    setErrTemplates({ networkError: 'NETERR[$1]@[$2]' });
+    await assert.rejects(
+      net.fetchWithRetry('https://x/s', {}, Object.assign({}, OPTS, { attempts: 1 })),
+      (e) => e.message === 'NETERR[boom]@[https://x/s]' && e.kind === 'network'
+    );
+  } finally {
+    setErrTemplates({ networkError: '网络错误: $1 : $2' });   // 还原默认, 不污染其他测试
+  }
+  await assert.rejects(
+    net.fetchWithRetry('https://x/s', {}, Object.assign({}, OPTS, { attempts: 1 })),
+    (e) => e.message.startsWith('网络错误: boom : ')
+  );
 });
