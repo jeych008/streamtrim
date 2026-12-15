@@ -16,19 +16,23 @@ if (typeof importScripts === 'function' && typeof browser === 'undefined') {
 
 const actionApi = browser.action || browser.browserAction;
 const DEFAULTS = { autoOpen: true, threads: 6 };
-const MAX_SEEN = 500, MAX_RECENT = 200, MAX_PER_TAB = 50, MAX_VARIANTS = 2000;
+const MAX_SEEN = 500, MAX_PER_TAB = 50, MAX_VARIANTS = 2000;
 
-let state = null;       // { captured:{tabId:[item]}, recent:[item], seen:[url], variantUrls:[url] }
+let state = null;       // { captured:{tabId:[item]}, seen:[url], variantUrls:[url] }
 let saveTimer = null;
 
 async function hydrate() {
   if (state) return;
   try {
     const r = await browser.storage.local.get('sniffState');
-    state = r.sniffState || { captured: {}, recent: [], seen: [], variantUrls: [] };
+    state = r.sniffState || {};
+    if (!state.captured) state.captured = {};
+    if (!state.seen) state.seen = [];
     if (!state.variantUrls) state.variantUrls = [];
+    // 2026-12-15 移除「最近侦测」历史功能(用户要求): 清掉旧版本落盘的 recent 数组
+    if (state.recent) { delete state.recent; persist(); }
   } catch (e) {
-    state = { captured: {}, recent: [], seen: [], variantUrls: [] };
+    state = { captured: {}, seen: [], variantUrls: [] };
   }
 }
 
@@ -132,8 +136,6 @@ async function handleCapture(tabId, url, pageUrl) {
   } catch (e) { /* 标签页可能已关闭 */ }
 
   const item = { url, title, pageUrl, tabId, time: Date.now(), kind, vcount };
-  state.recent.unshift(item);
-  if (state.recent.length > MAX_RECENT) state.recent.splice(MAX_RECENT);
   if (!state.captured[tabId]) state.captured[tabId] = [];
   state.captured[tabId].unshift(item);
   if (state.captured[tabId].length > MAX_PER_TAB) state.captured[tabId].splice(MAX_PER_TAB);
@@ -188,7 +190,7 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
   await hydrate();
   if (msg && msg.type === 'getCaptured') {
     const items = (state.captured[msg.tabId] || []).slice(0, 20);
-    return { items, recent: state.recent.slice(0, 15) };
+    return { items };
   }
   if (msg && msg.type === 'openDownloader') {
     openDownloader(msg.item);

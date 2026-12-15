@@ -207,10 +207,6 @@
     "message": "Videos detected on this page ($1)",
     "description": "Popup heading with the tab title. $1 = truncated tab title."
   },
-  "popup_recent": {
-    "message": "Recently detected",
-    "description": "Popup heading: recent detections."
-  },
   "opt_show_button": {
     "message": "Show a download button on the player when a video is detected",
     "description": "Popup setting: in-page download button."

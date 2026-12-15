@@ -26,12 +26,11 @@ async function init() {
   autoOpenEl.addEventListener('change', save);
   threadsEl.addEventListener('change', save);
 
-  // 列表
+  // 列表(仅当前标签页; 2026-12-15 起不再保留「最近侦测」历史)
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
   const tabId = tabs.length ? tabs[0].id : -1;
   const resp = await browser.runtime.sendMessage({ type: 'getCaptured', tabId });
-  renderList('cur-list', resp.items || [], true);
-  renderList('recent-list', resp.recent || [], false);
+  renderList('cur-list', resp.items || []);
 
   const curTitle = document.getElementById('cur-title');
   if (tabId >= 0 && tabs[0].title) {
@@ -46,16 +45,14 @@ function fmtTime(ts) {
   return `${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function renderList(id, items, cur) {
+function renderList(id, items) {
   const box = document.getElementById(id);
   box.innerHTML = '';
   if (!items.length) {
-    if (cur) {
-      const empty = document.createElement('div');
-      empty.className = 'empty';
-      empty.textContent = STi18n.t('popup_empty');
-      box.appendChild(empty);
-    }
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = STi18n.t('popup_empty');
+    box.appendChild(empty);
     return;
   }
   for (const it of items) {
