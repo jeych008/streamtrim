@@ -30,7 +30,7 @@
 
 ## 三、加载与测试
 
-1. **临时加载用目录,不用 xpi**: about:debugging → 载入临时附加组件 → 选 `~/tools/streamtrim/manifest.json`。改代码重载即生效,无需重新打包。xpi 只用于商店提交。
+1. **临时加载用目录,不用 xpi**: about:debugging → 载入临时附加组件 → 选**顶层** `~/tools/streamtrim/manifest.json`(Firefox 事件页版)。改代码重载即生效,无需重新打包。xpi 只用于商店提交。**禁止载入 `.chromium-build/manifest.json`**——那是构建中间产物(service_worker 版,Chromium 专用),Firefox 会报 "background.service_worker is currently disabled";build.sh 打包后已自动清理该目录,Chromium 实机测试一律解包 `dist/…chromium-<版本>.zip` 后加载。
 2. 重载后重开「在隐私浏览窗口中运行」权限(临时扩展重载会重置)。
 3. node 测试: `node --test test/<文件>`(注意: `node --test test/` 目录形式在本机 node 25 报 MODULE_NOT_FOUND,须指定文件);商店提交前全绿。
 4. 浏览器实测: harness + IAB(见上表)。
