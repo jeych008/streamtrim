@@ -26,4 +26,7 @@ json.dump(m, open(p, 'w'), ensure_ascii=False, indent=2)
 open(p, 'a').write('\n')
 PYEOF
 (cd .chromium-build && zip -r -X "../dist/m3u8-time-cutter-chromium-$VER.zip" . -x '*.DS_Store' > /dev/null)
+# 打包后立即清掉构建工作目录: 它的 manifest 是 service_worker 版(Chromium 专用),
+# 留在源码树里会被误当成"可加载的扩展目录"→ Firefox 临时加载直接报错(已发生一次)
+rm -rf .chromium-build
 echo "OK v$VER → dist/m3u8-time-cutter-$VER.xpi (Firefox) / dist/m3u8-time-cutter-chromium-$VER.zip (Chromium)"
