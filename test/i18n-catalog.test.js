@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const LOCALES = ['en-US', 'zh-CN', 'zh'];
+const LOCALES = ['en_US', 'zh_CN', 'zh'];
 
 function load(lang) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, '_locales', lang, 'messages.json'), 'utf8'));
@@ -31,13 +31,13 @@ test('三目录均可解析, 每条 message 非空字符串', () => {
   }
 });
 
-test('zh 目录是 zh-CN 的深拷贝(zh-TW/zh-HK 兜底)', () => {
-  assert.deepEqual(load('zh'), load('zh-CN'));
+test('zh 目录是 zh_CN 的深拷贝(zh-TW/zh-HK 兜底)', () => {
+  assert.deepEqual(load('zh'), load('zh_CN'));
 });
 
-test('en-US 与 zh-CN 键集合一致(改文案必须双语同步)', () => {
-  const en = Object.keys(load('en-US')).sort();
-  const zh = Object.keys(load('zh-CN')).sort();
+test('en_US 与 zh_CN 键集合一致(改文案必须双语同步)', () => {
+  const en = Object.keys(load('en_US')).sort();
+  const zh = Object.keys(load('zh_CN')).sort();
   assert.deepEqual(en, zh, '键差异: ' + JSON.stringify({
     onlyEn: en.filter((k) => !zh.includes(k)),
     onlyZh: zh.filter((k) => !en.includes(k))
@@ -45,7 +45,7 @@ test('en-US 与 zh-CN 键集合一致(改文案必须双语同步)', () => {
 });
 
 test('占位符 $N 两语言逐键一致', () => {
-  const en = load('en-US'), zh = load('zh-CN');
+  const en = load('en_US'), zh = load('zh_CN');
   for (const k of Object.keys(en)) {
     assert.deepEqual(placeholders(en[k].message), placeholders(zh[k].message), '占位符差异: ' + k);
   }
@@ -73,7 +73,7 @@ test('manifest 声明的 default_locale 目录存在', () => {
 
 test('HTML data-i18n* 标注的键在目录中存在(标注漏配即报)', () => {
   const pages = ['m3u8.html', 'popup.html'];
-  const cat = load('en-US');
+  const cat = load('en_US');
   const missing = [];
   for (const p of pages) {
     const html = fs.readFileSync(path.join(ROOT, p), 'utf8');
