@@ -1,4 +1,4 @@
-# StreamTrim 流裁
+# StreamTrim
 
 [English](README.en-US.md) | 中文
 
