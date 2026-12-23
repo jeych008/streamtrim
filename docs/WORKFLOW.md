@@ -7,16 +7,17 @@
 
 | 目录 | 职责 | 约束 |
 |---|---|---|
-| `~/tools/streamtrim/` | **唯一源码 + 唯一构建入口**(git 仓库,推 GitHub) | 所有代码修改只发生在这里 |
-| `streamtrim/dist/` | **唯一构建产物目录**(gitignored) | 文件名强制带版本,见下 |
-| `streamtrim/test/` | node 测试 | `node --test test/<文件>` |
-| `streamtrim/docs/` | 本规范、PROJECT-HISTORY、COPY-STYLE、填表速查 | 随仓库提交 |
-| `streamtrim/store-assets/` | 商店材料(截图/宣传图)+ **已提交字节级存档** | gitignored(物料本地保存);只增不改;提交日把上传字节复制为 `m3u8-time-cutter-<版本>-<商店>.xpi` |
-| `streamtrim/devtools/` | 开发辅助:shot-harness(截图/mock 环境)、m3u8-cut.py(CLI 引擎)、amo-submit.py(AMO 提交脚本) | 不进构建产物;`python3 devtools/shot-harness/server.py` |
-| `~/tools/legacy-*` | 冻结归档(旧源码树/旧包/旧脚本) | 只读,不再改动 |
-| `~/tools/.amo-creds.json` | AMO API 凭据(issuer/secret) | **永不入库**;权限 600 |
+| `~/Doubao/StreamTrim/` | **唯一源码 + 唯一构建入口**(git 仓库,推 GitHub) | 所有代码修改只发生在这里 |
+| `dist/` | **唯一构建产物目录**(gitignored) | 文件名强制带版本,见下 |
+| `test/` | node 测试 | `node --test test/<文件>` |
+| `docs/` | 本规范、PROJECT-HISTORY、COPY-STYLE、填表速查 | 随仓库提交 |
+| `store-assets/` | 商店材料(截图/宣传图)+ **已提交字节级存档** | gitignored(物料本地保存);只增不改;提交日把上传字节复制为 `m3u8-time-cutter-<版本>-<商店>.xpi` |
+| `devtools/` | 开发辅助:shot-harness(截图/mock 环境)、m3u8-cut.py(CLI 引擎)、amo-submit.py(AMO 提交脚本) | 不进构建产物;`python3 devtools/shot-harness/server.py` |
+| `legacy-*/` | 冻结归档(旧源码树/旧包/旧脚本) | gitignored;只读,不再改动 |
+| `.amo-creds.json` | AMO API 凭据(issuer/secret) | **永不入库**;权限 600 |
 
-`~/tools/` 根目录**不放任何本项目构建产物**。
+以上路径均相对 `~/Doubao/StreamTrim/`。项目内**不放任何散落的构建产物**,一律进 `dist/`。
+(2026-12-23 迁移:原 `~/tools/` 已整体删除,项目根由 `~/tools/streamtrim/` 迁至 `~/Doubao/StreamTrim/`,配套物收敛进项目内。)
 
 ## 二、版本管理
 
@@ -31,15 +32,15 @@
 
 ## 三、加载与测试
 
-1. **临时加载用目录,不用 xpi**: about:debugging → 载入临时附加组件 → 选**顶层** `~/tools/streamtrim/manifest.json`(Firefox 事件页版)。改代码重载即生效,无需重新打包。xpi 只用于商店提交。**禁止载入 `.chromium-build/manifest.json`**——那是构建中间产物(service_worker 版,Chromium 专用),Firefox 会报 "background.service_worker is currently disabled";build.sh 打包后已自动清理该目录,Chromium 实机测试一律解包 `dist/…chromium-<版本>.zip` 后加载。
+1. **临时加载用目录,不用 xpi**: about:debugging → 载入临时附加组件 → 选**顶层** `~/Doubao/StreamTrim/manifest.json`(Firefox 事件页版)。改代码重载即生效,无需重新打包。xpi 只用于商店提交。**禁止载入 `.chromium-build/manifest.json`**——那是构建中间产物(service_worker 版,Chromium 专用),Firefox 会报 "background.service_worker is currently disabled";build.sh 打包后已自动清理该目录,Chromium 实机测试一律解包 `dist/…chromium-<版本>.zip` 后加载。
 2. 重载后重开「在隐私浏览窗口中运行」权限(临时扩展重载会重置)。
 3. node 测试: `node --test test/<文件>`(注意: `node --test test/` 目录形式在本机 node 25 报 MODULE_NOT_FOUND,须指定文件);商店提交前全绿。
 4. 浏览器实测: harness + IAB(见上表)。
-5. **界面文案双语纪律**(i18n 架构,1.10.0 起): 文案只存于 `_locales/{en-US,zh-CN,zh}/messages.json`(`zh`=zh-CN 副本,zh-TW 兜底),代码引用 `STi18n.t()`;**两目录必须同步改**,由 `test/i18n-catalog.test.js` 机械把关(键集合/占位符/manifest 引用一致);新增键须同时补 en-US 与 zh-CN。
+5. **界面文案双语纪律**(i18n 架构,1.10.0 起): 文案只存于 `_locales/{en_US,zh_CN,zh}/messages.json`(`zh`=zh_CN 副本,zh-TW 兜底),代码引用 `STi18n.t()`;**两目录必须同步改**,由 `test/i18n-catalog.test.js` 机械把关(键集合/占位符/manifest 引用一致);新增键须同时补 en_US 与 zh_CN。目录名与 `default_locale` 一律用**下划线**(Chromium/Edge 校验不接受连字符)。
 
 ## 四、构建与发布
 
-1. **唯一构建脚本**: `bash build.sh`(仓库内)。根目录旧 `~/tools/build.sh` 已退役归档。
+1. **唯一构建脚本**: `bash build.sh`(仓库内)。旧 `~/tools/build.sh` 已随 `~/tools/` 删除,不再存在。
 2. 构建前提: `ffmpeg/core/ffmpeg-core.wasm` 在位(32MB,gitignored,按 VENDORED-BINARIES.md 放回)。
 3. **发布门禁**(全部满足才可提交商店,时机由项目负责人决定):
    0. Edge/AMO 至少一家过审 + 负责人明确放行

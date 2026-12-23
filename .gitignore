@@ -6,3 +6,5 @@ dist/
 *.zip
 store-assets/
 devtools/shot-harness/*.mp4
+.amo-creds.json
+legacy-*/
