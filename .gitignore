@@ -4,3 +4,5 @@ ffmpeg/core/ffmpeg-core.wasm
 dist/
 *.xpi
 *.zip
+store-assets/
+devtools/shot-harness/*.mp4

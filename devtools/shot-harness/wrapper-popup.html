@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- 截图包装页: 将 350px 弹窗放大居中, 铺满 1280x720 视口 (pad 后成 1280x800) -->
+<html>
+<head>
+<meta charset="UTF-8">
+<title>popup wrapper</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { background: #eef1f6; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #holder { box-shadow: 0 10px 40px rgba(28,35,51,.18); border-radius: 10px; overflow: hidden; }
+  iframe { border: 0; display: block; }
+</style>
+</head>
+<body>
+<div id="holder"><iframe id="f" src="/popup.html"></iframe></div>
+<script>
+  const f = document.getElementById('f');
+  f.addEventListener('load', () => {
+    try {
+      const d = f.contentDocument;
+      f.style.width = d.body.scrollWidth + 'px';
+      f.style.height = d.body.scrollHeight + 'px';
+      const w = d.body.scrollWidth, h = d.body.scrollHeight;
+      const s = Math.min(1.9, 680 / h, 1200 / w);
+      f.style.transform = 'scale(' + s + ')';
+      f.style.transformOrigin = 'top left';
+      document.getElementById('holder').style.width = (w * s) + 'px';
+      document.getElementById('holder').style.height = (h * s) + 'px';
+    } catch (e) { /* 容错 */ }
+  });
+</script>
+</body>
+</html>

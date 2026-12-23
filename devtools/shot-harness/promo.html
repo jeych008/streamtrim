@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- Chrome 商店小宣传图 440x280: 居中精确 440x280 内容盒, 截图后中心裁剪 -->
+<html>
+<head>
+<meta charset="UTF-8">
+<title>promo</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { background: #333; display: flex; align-items: center; justify-content: center; }
+  .promo {
+    width: 440px; height: 280px; box-sizing: border-box; overflow: hidden;
+    background: linear-gradient(135deg, #4a7dff 0%, #2f6bff 100%);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 34px; color: #fff;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .left { display: flex; flex-direction: column; gap: 10px; }
+  .icon { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+  .name { font-size: 26px; font-weight: 700; letter-spacing: .2px; text-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .sub { font-size: 11.5px; font-weight: 600; opacity: .92; letter-spacing: .4px; }
+  .right { display: flex; flex-direction: column; gap: 11px; }
+  .tag {
+    background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px; padding: 9px 16px; font-size: 13px; font-weight: 600;
+    white-space: nowrap; backdrop-filter: blur(4px);
+  }
+</style>
+</head>
+<body>
+<div class="promo">
+  <div class="left">
+    <img class="icon" src="/icon-128.png" alt="">
+    <div class="name">StreamTrim</div>
+    <div class="sub">HLS/M3U8 Cutter &amp; Downloader</div>
+  </div>
+  <div class="right">
+    <div class="tag">HLS / M3U8 嗅探</div>
+    <div class="tag">多段时段裁剪</div>
+    <div class="tag">本地合并 MP4</div>
+  </div>
+</div>
+</body>
+</html>
