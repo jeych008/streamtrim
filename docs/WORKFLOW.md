@@ -10,10 +10,11 @@
 | `~/tools/streamtrim/` | **唯一源码 + 唯一构建入口**(git 仓库,推 GitHub) | 所有代码修改只发生在这里 |
 | `streamtrim/dist/` | **唯一构建产物目录**(gitignored) | 文件名强制带版本,见下 |
 | `streamtrim/test/` | node 测试 | `node --test test/<文件>` |
-| `streamtrim/docs/` | 本规范、STORE.md 等 | 随仓库提交 |
-| `~/tools/store-assets/` | 商店材料(截图/宣传图)+ **已提交字节级存档** | 只增不改;提交日把上传字节复制为 `m3u8-time-cutter-<版本>-<商店>.xpi` |
-| `~/tools/shot-harness/` | 截图/mock 测试 harness | `python3 server.py` 默认 ROOT=streamtrim:8899 |
+| `streamtrim/docs/` | 本规范、PROJECT-HISTORY、COPY-STYLE、填表速查 | 随仓库提交 |
+| `streamtrim/store-assets/` | 商店材料(截图/宣传图)+ **已提交字节级存档** | gitignored(物料本地保存);只增不改;提交日把上传字节复制为 `m3u8-time-cutter-<版本>-<商店>.xpi` |
+| `streamtrim/devtools/` | 开发辅助:shot-harness(截图/mock 环境)、m3u8-cut.py(CLI 引擎)、amo-submit.py(AMO 提交脚本) | 不进构建产物;`python3 devtools/shot-harness/server.py` |
 | `~/tools/legacy-*` | 冻结归档(旧源码树/旧包/旧脚本) | 只读,不再改动 |
+| `~/tools/.amo-creds.json` | AMO API 凭据(issuer/secret) | **永不入库**;权限 600 |
 
 `~/tools/` 根目录**不放任何本项目构建产物**。
 

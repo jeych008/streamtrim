@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- 截图页: 模拟"视频网页" — 本地合成测试视频 + 注入 content.js, 展示页面内下载按钮 -->
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Big Buck Bunny — HLS Demo (CC-BY)</title>
+<style>
+  body { margin: 0; background: #14161a; font: 14px/1.5 -apple-system, "PingFang SC", sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 28px 20px; }
+  h1 { color: #eef1f5; font-size: 20px; margin: 0 0 14px; }
+  video { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; display: block; }
+  p.meta { color: #9aa3af; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Big Buck Bunny — HLS Demo</h1>
+  <video id="v" src="/test-clip.mp4" muted loop playsinline autoplay></video>
+  <p class="meta">Blender Foundation · CC-BY 3.0 · 供 HLS 播放演示的公开测试流</p>
+</div>
+<script src="/content.js"></script>
+<script>
+  setTimeout(() => {
+    try {
+      window.__mockPush({ type: 'm3u8-found', item: { url: 'https://test-streams.mux.dev/x36xhzz/x36hzz.m3u8', title: 'Big Buck Bunny — HLS Demo' } });
+    } catch (e) {}
+  }, 1200);
+</script>
+</body>
+</html>
