@@ -5,7 +5,7 @@ import os
 import socketserver
 import urllib.parse
 
-DIRS = ['/Users/Jason/tools/streamtrim/store-assets', '/Users/Jason/tools/streamtrim']
+DIRS = ['/Users/Jason/Doubao/StreamTrim/store-assets', '/Users/Jason/Doubao/StreamTrim']
 PORT = 8890
 
 

@@ -6,8 +6,8 @@ import os
 import socketserver
 import urllib.parse
 
-ROOT = os.environ.get('HARNESS_ROOT', '/Users/Jason/tools/streamtrim')
-HARNESS = '/Users/Jason/tools/streamtrim/devtools/shot-harness'
+ROOT = os.environ.get('HARNESS_ROOT', '/Users/Jason/Doubao/StreamTrim')
+HARNESS = '/Users/Jason/Doubao/StreamTrim/devtools/shot-harness'
 PORT = int(os.environ.get('HARNESS_PORT', '8899'))
 
 

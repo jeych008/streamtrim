@@ -2,7 +2,7 @@
 
 > 迁移自智谱 AI 记忆库 `m3u8-extension-project.md`（导出日期 2026-12-08），2026-12-23 并入本项目。
 > 内容是 2026-12-06 ~ 12-08 的开发事实与踩坑记录，用于追溯设计决策（wasm 加载、polyfill、三商店 API 要点等）。
-> **现行规范以 `docs/WORKFLOW.md` 与 git 历史为准**；文中出现的旧路径（`~/tools/m3u8-ext/`、根目录 xpi 等）已失效，当前唯一源码根是 `~/tools/streamtrim/`。
+> **现行规范以 `docs/WORKFLOW.md` 与 git 历史为准**；文中出现的旧路径（`~/tools/m3u8-ext/`、根目录 xpi 等）已失效，当前唯一源码根是 `~/Doubao/StreamTrim/`（2026-12-23 由 `~/tools/streamtrim/` 迁入,`~/tools/` 已删除）。
 
 ---
 
