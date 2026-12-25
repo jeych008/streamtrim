@@ -30,6 +30,19 @@
     .m3u8dl-btn:active { transform: scale(.97); }
   `;
 
+  // 文案来源优先级: 后台注入时带进来的 __ST_LABELS → 本世界 STi18n → 硬编码兜底。
+  // 页面隔离世界里的 browser.i18n 可能取不到值(STi18n.t 会返回 ⟨key⟩), 必须挡住。
+  function label(key, fallback) {
+    const pre = (typeof self !== 'undefined' && self.__ST_LABELS) || null;
+    const fromPre = pre && (key === 'btn_inpage_title' ? pre.title : pre.btn);
+    if (fromPre) return fromPre;
+    if (typeof STi18n !== 'undefined') {
+      const s = STi18n.t(key);
+      if (s && s.charCodeAt(0) !== 0x27E8) return s;   // 0x27E8 = '⟨' 缺键标记
+    }
+    return fallback;
+  }
+
   function ensureButton() {
     if (button) return button;
     if (!document.head || !document.documentElement) return null;
@@ -38,8 +51,8 @@
     document.head.appendChild(style);
     button = document.createElement('div');
     button.className = 'm3u8dl-btn';
-    button.textContent = (typeof STi18n !== 'undefined') ? STi18n.t('btn_inpage') : '⬇ 用 M3U8 分段下载';
-    button.title = (typeof STi18n !== 'undefined') ? STi18n.t('btn_inpage_title') : '打开 分段下载器';
+    button.textContent = label('btn_inpage', '⬇ 用 M3U8 分段下载');
+    button.title = label('btn_inpage_title', '打开 分段下载器');
     button.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();

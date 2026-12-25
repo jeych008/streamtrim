@@ -19,13 +19,25 @@
     } catch (e) { return ''; }
   }
 
+  // 关键键的内置兜底: 页面隔离世界(注入的 content 脚本)里 browser.i18n 不保证可用,
+  // 取不到时不能把 ⟨key⟩ 露给用户。只有页内按钮用到的键需要在这里, 其余走原生。
+  const FALLBACK = {
+    btn_inpage: ['⬇ 用 M3U8 分段下载', '⬇ Download with M3U8 segments'],
+    btn_inpage_title: ['打开 分段下载器', 'Open Segment Downloader']
+  };
+  function fallbackOf(key) {
+    const f = FALLBACK[key];
+    if (!f) return '';
+    return /^zh\b/i.test(uiLang()) ? f[0] : f[1];
+  }
+
   // t('toast_added_range', 3) → 替换 $1。缺键返回 ⟨key⟩(测试期暴露缺口, 不静默)
   function t(key) {
     const subs = [];
     for (let i = 1; i < arguments.length; i++) subs.push(String(arguments[i]));
     let s = getMessage(key, subs);
     if (!s) s = getMessage(key); // 不带 subs 再试一次(个别实现对 subs 形态挑剔)
-    return s || ('⟨' + key + '⟩');
+    return s || fallbackOf(key) || ('⟨' + key + '⟩');
   }
 
   // 单复数: num('n_files', 3) → 'n_files'(3 个); n===1 且存在 '<key>_one' 则用它
