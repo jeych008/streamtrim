@@ -8,7 +8,7 @@
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api; // Node
   root.STCore = api;                                                          // 浏览器全局
-})(typeof self !== 'undefined' ? self : globalThis, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : self, function () {
 
   // ---------- URL 脱敏(P0 #2: 复制诊断前) ----------
   // 保留 scheme+host+path 结构; query 整体替换(内含 token/签名);

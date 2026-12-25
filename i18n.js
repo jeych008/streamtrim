@@ -72,4 +72,4 @@
   }
 
   root.STi18n = { t: t, num: num, uiLang: uiLang, SEP: SEP, applyDom: applyDom };
-})(typeof self !== 'undefined' ? self : globalThis);
+})(typeof globalThis !== 'undefined' ? globalThis : self);
