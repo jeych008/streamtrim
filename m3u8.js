@@ -215,7 +215,9 @@ function savePrefsNow() {
 // ---------- 播放列表解析(移植自 m3u8-cut.py) ----------
 
 function parseAttrs(line) {
-  const body = line.includes(':') ? line.split(':', 2)[1] : '';
+  // 不能用 split(':', 2): 第二参数是"数组长度上限", 会把 URI="https://…" 截成 URI="https
+  const ci = line.indexOf(':');
+  const body = ci < 0 ? '' : line.slice(ci + 1);
   const attrs = {};
   const re = /([A-Za-z0-9-]+)=("(?:[^"\\]|\\.)*"|[^,]*)/g;
   let m;
@@ -253,7 +255,7 @@ function parseMedia(text, base) {
     line = line.trim();
     if (!line || line.startsWith('#EXTM3U')) continue;
     if (line.startsWith('#EXT-X-MEDIA-SEQUENCE:')) {
-      mediaSeq = parseInt(line.split(':', 2)[1], 10) || 0;
+      mediaSeq = parseInt(line.slice(line.indexOf(':') + 1), 10) || 0;
     } else if (line.startsWith('#EXT-X-ENDLIST')) {
       endlist = true;
     } else if (line.startsWith('#EXT-X-KEY:')) {
@@ -262,9 +264,9 @@ function parseMedia(text, base) {
     } else if (line.startsWith('#EXT-X-MAP:')) {
       curMap = parseAttrs(line);
     } else if (line.startsWith('#EXT-X-BYTERANGE:')) {
-      curBr = line.split(':', 2)[1].trim();
+      curBr = line.slice(line.indexOf(':') + 1).trim();
     } else if (line.startsWith('#EXTINF:')) {
-      inf = parseFloat(line.split(':', 2)[1].split(',')[0]) || 0;
+      inf = parseFloat(line.slice(line.indexOf(':') + 1).split(',')[0]) || 0;
     } else if (!line.startsWith('#')) {
       segs.push({
         url: absUrl(line, base), dur: inf || 0,
