@@ -40,6 +40,7 @@
 
 ## 四、构建与发布
 
+0. **发布前预检**: `bash devtools/preflight.sh` —— 一条命令跑单测、manifest/版本、locales 命名、占位符、三语键一致性、两处历史 bug 的静态回归点、产物指纹，最后打印必须人工做的手动清单。任何一项 ✗ 不要提交商店。
 1. **唯一构建脚本**: `bash build.sh`(仓库内)。旧 `~/tools/build.sh` 已随 `~/tools/` 删除,不再存在。
 2. 构建前提: `ffmpeg/core/ffmpeg-core.wasm` 在位(32MB,gitignored,按 VENDORED-BINARIES.md 放回)。
 3. **发布门禁**(全部满足才可提交商店,时机由项目负责人决定):
