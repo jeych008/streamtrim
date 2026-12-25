@@ -2,7 +2,7 @@
 """AMO 上传/建版本 —— 纯标准库实现，避免额外依赖。"""
 import base64, hashlib, hmac, json, os, sys, time, urllib.request, urllib.error, uuid as _uuid
 
-CRED = os.path.expanduser("~/tools/.amo-creds.json")
+CRED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".amo-creds.json")
 API = "https://addons.mozilla.org/api/v5"
 SLUG = "streamtrim"
 
@@ -86,9 +86,14 @@ if __name__ == "__main__":
     elif mode == "create":
         up = json.load(open("/tmp/amo_upload_result.json"))
         notes = {
-            "en-US": "Display name change only: Chinese name corrected from a literal transliteration to "
-                     "\"StreamTrim · M3U8 视频截取下载器\". No functional or permission changes.",
-            "zh-CN": "仅修改中文显示名（原直译名改为「StreamTrim · M3U8 视频截取下载器」），功能与权限无任何变化。",
+            "en-US": "Fixes localization being silently unavailable inside content scripts on Firefox: "
+                     "the module global was resolved from `self` (the page window) instead of `globalThis` "
+                     "(the content-script sandbox that holds extension APIs), so the in-page button fell back "
+                     "to a placeholder. Extension internals are also no longer exposed on the page window. "
+                     "No permission or data-handling changes.",
+            "zh-CN": "修复 Firefox 内容脚本内本地化整体失效：模块全局对象原取自 `self`（页面 window），"
+                     "而扩展 API 只挂在 `globalThis`（脚本沙箱）上，导致页内按钮回退为占位符。"
+                     "同时不再把扩展内部对象挂到网页 window 上。权限与数据处理无任何变化。",
         }
         code, out = create_version(up["uuid"], tok, notes)
         print("HTTP", code)
