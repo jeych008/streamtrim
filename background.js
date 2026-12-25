@@ -152,6 +152,19 @@ async function handleCapture(tabId, url, pageUrl) {
 // 向页面按需注入内容脚本并通知显示按钮
 // (垫片先注入: Chromium 内容脚本里没有 browser 全局)
 async function showPageButton(tabId, item) {
+  // 文案先在扩展上下文取好再用 args 注入: 页面隔离世界里的 i18n 不保证可用,
+  // 直接在里面调 STi18n.t 会漏出 ⟨btn_inpage⟩ 这类键名
+  const labels = {
+    btn: browser.i18n.getMessage('btn_inpage') || '⬇ 用 M3U8 分段下载',
+    title: browser.i18n.getMessage('btn_inpage_title') || '打开 分段下载器'
+  };
+  try {
+    await browser.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      func: (l) => { self.__ST_LABELS = l; },
+      args: [labels]
+    });
+  } catch (e) { /* 受限页面连 func 注入也会失败 → 下面 files 注入同样失败, 由工具栏列表兜底 */ }
   try {
     await browser.scripting.executeScript({
       target: { tabId, allFrames: true },
