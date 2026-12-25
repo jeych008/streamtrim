@@ -25,7 +25,7 @@ StreamTrim侦测到当前网页上的视频后，会在视频播放区域右上�
 
 **信息安全。** 在浏览器中完成解析、解密、合并。不收集、上传用户数据，不用第三方服务器。
 
-**多浏览器适配。** 目前支持 Firefox、Chrome、Edge三大主流浏览器。
+**多浏览器适配。** Firefox、Edge 已上架商店，Chrome 商店上架准备中；三者共用一份源码。
 
 ## 隐私
 
@@ -50,8 +50,9 @@ StreamTrim侦测到当前网页上的视频后，会在视频播放区域右上�
 | 浏览器 | 包 | 方式 |
 |---|---|---|
 | Firefox | [AMO 商店页](https://addons.mozilla.org/firefox/addon/streamtrim/) | 一键添加 |
+| Edge | [Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/streamtrim-hlsm3u8-cutt/jnplifcoklefgdkflncldbkblcofednf) | 一键添加 |
 | Firefox（本地） | `dist/m3u8-time-cutter-<版本>.xpi` | about:debugging 临时载入 |
-| Chrome / Edge | `dist/m3u8-time-cutter-chromium-<版本>.zip` | 解包后「加载已解压的扩展程序」 |
+| Chrome / Edge（本地） | `dist/m3u8-time-cutter-chromium-<版本>.zip` | 解包后「加载已解压的扩展程序」 |
 
 Firefox 用事件页，Chromium 用 service worker，差异由打包脚本处理，源码一份。
 构建：`bash build.sh`（产物按版本号命名，统一存放于 `dist/`）。
