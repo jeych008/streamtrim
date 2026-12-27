@@ -10,7 +10,7 @@
 | `~/Doubao/StreamTrim/` | **唯一源码 + 唯一构建入口**(git 仓库,推 GitHub) | 所有代码修改只发生在这里 |
 | `dist/` | **唯一构建产物目录**(gitignored) | 文件名强制带版本,见下 |
 | `test/` | node 测试 | `node --test test/<文件>` |
-| `docs/` | 本规范、PROJECT-HISTORY、COPY-STYLE、填表速查 | 随仓库提交 |
+| `docs/` | 本规范、CHANGELOG、COPY-STYLE、填表速查 | 随仓库提交 |
 | `store-assets/` | 商店材料(截图/宣传图)+ **已提交字节级存档** | gitignored(物料本地保存);只增不改;提交日把上传字节复制为 `m3u8-time-cutter-<版本>-<商店>.xpi` |
 | `devtools/` | 开发辅助:shot-harness(截图/mock 环境)、m3u8-cut.py(CLI 引擎)、amo-submit.py(AMO 提交脚本) | 不进构建产物;`python3 devtools/shot-harness/server.py` |
 | `legacy-*/` | 冻结归档(旧源码树/旧包/旧脚本) | gitignored;只读,不再改动 |
@@ -46,4 +46,4 @@
 3. **发布门禁**(全部满足才可提交商店,时机由项目负责人决定):
    0. Edge/AMO 至少一家过审 + 负责人明确放行
    1-7. 见 v1.9.0 计划发布门禁(播放中下载不假死 / 重试可恢复 / 取消无残留 / 合并失败可重试 / Chromium 实机全链路 / 四方文案一致 / v1.8.0 回滚就位)
-4. 发版动作序列: 工作树干净 → 确认 manifest 版本 → `bash build.sh` → **用户**提交 dist/ 产物 → 上传字节复制入 store-assets/ → `git tag v<版本>` → push。
+4. 发版动作序列: 工作树干净 → 确认 manifest 版本 → `bash build.sh` → `bash devtools/preflight.sh` 全绿 → dist/ 产物提交至商店 → 上传字节复制入 store-assets/ → `git tag v<版本>` → push。

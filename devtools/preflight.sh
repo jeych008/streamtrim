@@ -94,7 +94,13 @@ SELFROOT=$(grep -rn "typeof self !== 'undefined' ? self" --include=*.js . 2>/dev
 if [ -n "$SELFROOT" ]; then bad "又用 self 取模块根（Firefox content script 会拿到页面 window）:"; echo "$SELFROOT" | sed 's/^/      /'
 else ok "模块根取值未回退到 self"; fi
 
-sec "6. 构建产物"
+sec "6. 文档隐私扫描（公开仓库不留对话/协作痕迹）"
+DOCLEAK=$(grep -rnE "用户(说|要求|原话|报告|反馈|嫌|定稿|口味|偏好)|我评估|我的修订|助手|智谱|记忆库|对话记录|AskUserQuestion" \
+          --include=*.md --include=*.txt docs README.md README.en-US.md 2>/dev/null | head -10)
+if [ -n "$DOCLEAK" ]; then bad "文档里出现对话/协作痕迹:"; echo "$DOCLEAK" | sed 's/^/      /'
+else ok "文档无对话/协作痕迹"; fi
+
+sec "7. 构建产物"
 if [ -f "dist/m3u8-time-cutter-$VER.xpi" ]; then
   ok "$(basename dist/m3u8-time-cutter-$VER.xpi)  $(stat -f%z "dist/m3u8-time-cutter-$VER.xpi" 2>/dev/null || stat -c%s "dist/m3u8-time-cutter-$VER.xpi") bytes"
   printf '      md5 = %s\n' "$(md5 -q "dist/m3u8-time-cutter-$VER.xpi" 2>/dev/null || md5sum "dist/m3u8-time-cutter-$VER.xpi" | cut -d' ' -f1)"

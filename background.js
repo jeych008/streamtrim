@@ -29,7 +29,7 @@ async function hydrate() {
     if (!state.captured) state.captured = {};
     if (!state.seen) state.seen = [];
     if (!state.variantUrls) state.variantUrls = [];
-    // 2026-12-15 移除「最近侦测」历史功能(用户要求): 清掉旧版本落盘的 recent 数组
+    // 2026-12-15 移除「最近侦测」历史功能: 清掉旧版本落盘的 recent 数组
     if (state.recent) { delete state.recent; persist(); }
   } catch (e) {
     state = { captured: {}, seen: [], variantUrls: [] };
