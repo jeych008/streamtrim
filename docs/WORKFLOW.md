@@ -47,3 +47,5 @@
    0. Edge/AMO 至少一家过审 + 负责人明确放行
    1-7. 见 v1.9.0 计划发布门禁(播放中下载不假死 / 重试可恢复 / 取消无残留 / 合并失败可重试 / Chromium 实机全链路 / 四方文案一致 / v1.8.0 回滚就位)
 4. 发版动作序列: 工作树干净 → 确认 manifest 版本 → `bash build.sh` → `bash devtools/preflight.sh` 全绿 → dist/ 产物提交至商店 → 上传字节复制入 store-assets/ → `git tag v<版本>` → push。
+5. **商店展示名是两套,别只改一处**: AMO 后台本地化字段 `name_zh-cn` ≠ 包内 `_locales/*/messages.json` 的 `extName`。改 manifest 只换浏览器内显示名;商店页标题要在 AMO 后台单独改,改完公开页与 API 可能延迟刷新。
+6. **Edge 在审期间换版本**: 直接点 Publish 会报错,须先 Cancel submission(5–10 分钟生效);草稿不受影响。已提交在审的包要改内容时同样先撤审再提。
